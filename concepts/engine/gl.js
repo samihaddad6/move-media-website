@@ -117,7 +117,7 @@ void main(){
     prevL = l;
   }
   uv = clamp(uv, vec2(0.0005), vec2(0.9995));
-  vec3 col = texture(uColor, uv).rgb;
+  vec3 col = texture(uColor, uv, -0.6).rgb;
   if (uScreen > 0.5 && uPower > 0.001) col = srgb(lin(col) + emission(uv));
   o = vec4(col, texture(uDepth, uv).r);
 }`;
@@ -134,14 +134,14 @@ void main(){
   if (R < 0.6) { o = vec4(c0.rgb, c0.a); return; }
   vec3 acc = lin(c0.rgb) * 0.5; float wsum = 0.5;
   const float GA = 2.39996323;
-  float rot = hash(gl_FragCoord.xy) * 6.2831853;
-  float N = R > 12.0 ? 60.0 : 36.0;
-  for (float i = 1.0; i <= 72.0; i++) {
+  float N = R > 12.0 ? 64.0 : 36.0;
+  float lod = max(0.0, log2(R / 10.0));
+  for (float i = 1.0; i <= 64.0; i++) {
     if (i > N) break;
-    float r = sqrt((i - 0.5 * hash(gl_FragCoord.yx + i)) / N) * R;
-    float a = i * GA + rot;
+    float r = sqrt((i - 0.5) / N) * R;
+    float a = i * GA;
     vec2 off = vec2(cos(a), sin(a)) * r / uRes;
-    vec4 s = texture(uSrc, vUv + off);
+    vec4 s = textureLod(uSrc, vUv + off, lod);
     float coc = uFlat > 0.0 ? uFlat : min(abs(s.a - uFocus) * uAperture, uMaxR);
     float w = clamp(coc - r + 1.0, 0.0, 1.0);
     // a tap behind the focus plane cannot bleed over a sharp tap in front of it
@@ -167,10 +167,16 @@ void main(){
 // 5. The edit: two shots, how they are joined, and the grain of the film over everything.
 const FS_COMP = COMMON + `
 uniform sampler2D uA, uB;
-uniform float uMix, uMode, uFade, uTime, uGrain;
+uniform float uMix, uMode, uFade, uTime, uGrain, uSharpen;
 uniform vec2 uRes;
+vec3 sharp(sampler2D t, vec2 uv){
+  vec2 e = 1.0 / uRes;
+  vec3 c = texture(t, uv).rgb;
+  vec3 n = texture(t, uv + vec2(e.x, 0.0)).rgb + texture(t, uv - vec2(e.x, 0.0)).rgb + texture(t, uv + vec2(0.0, e.y)).rgb + texture(t, uv - vec2(0.0, e.y)).rgb;
+  return clamp(c + (c - n * 0.25) * uSharpen, 0.0, 1.0);
+}
 void main(){
-  vec3 a = texture(uA, vUv).rgb, b = texture(uB, vUv).rgb, c;
+  vec3 a = sharp(uA, vUv), b = sharp(uB, vUv), c;
   if (uMode < 0.5) c = mix(a, b, uMix);                                    // cross-dissolve
   else if (uMode < 1.5) {                                                   // through black
     float ka = clamp(1.0 - uMix * 2.0, 0.0, 1.0), kb = clamp(uMix * 2.0 - 1.0, 0.0, 1.0);
@@ -231,7 +237,7 @@ export class Stage {
     if (!gl) throw new Error('no-webgl2');
     this.gl = gl;
     this.weak = opts.weak || false;
-    this.dprMax = opts.dprMax || (this.weak ? 1.25 : 1.5);
+    this.dprMax = opts.dprMax || (this.weak ? 1.25 : 2);
     this.quality = this.weak ? 0.6 : 1;
     const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
@@ -302,11 +308,12 @@ export class PhotoShot {
   }
   render(target, time) {
     const s = this.s, c = this.cam;
-    const mid = s.fbo('mid', target.w, target.h);
+    const mid = s.fbo('midp', target.w, target.h, true);
     s.draw(s.P.photo, mid, (u, T) => {
       T('uColor', this.color); T('uDepth', this.depth);
       const sc = this.screen;
       s.gl.uniform1f(u.uScreen, sc ? 1 : 0);
+      if (!sc) T('uLed', this.depth);   // every sampler points at something safe, never at the target
       if (sc) {
         const g = sc.geo, ct = sc.content;
         T('uLed', ct.tex);
@@ -330,6 +337,7 @@ export class PhotoShot {
       s.gl.uniform1f(u.uSteps, Math.round((s.weak ? 12 : 22) * (c.steps || 1)));
     });
     const k = target.w / 1440;
+    if (c.maxR > 12) { s.gl.bindTexture(s.gl.TEXTURE_2D, mid.tex); s.gl.generateMipmap(s.gl.TEXTURE_2D); s.gl.bindTexture(s.gl.TEXTURE_2D, null); }
     s.draw(s.P.dof, target, (u, T) => {
       T('uSrc', mid.tex); s.gl.uniform2f(u.uRes, target.w, target.h);
       s.gl.uniform1f(u.uFocus, c.focus); s.gl.uniform1f(u.uAperture, c.aperture * k); s.gl.uniform1f(u.uMaxR, c.maxR * k); s.gl.uniform1f(u.uFlat, (c.flat || 0) * k);
@@ -360,11 +368,11 @@ export class FilmShot {
   }
 }
 
-export function composite(stage, a, b, { mix = 0, mode = 0, fade = 1, time = 0, grain = 0.028 }) {
+export function composite(stage, a, b, { mix = 0, mode = 0, fade = 1, time = 0, grain = 0.0, sharpen = 0.35 }) {
   const s = stage;
   s.draw(s.P.comp, null, (u, T) => {
     T('uA', a.tex); T('uB', (b || a).tex);
     s.gl.uniform1f(u.uMix, mix); s.gl.uniform1f(u.uMode, mode); s.gl.uniform1f(u.uFade, fade);
-    s.gl.uniform1f(u.uTime, time); s.gl.uniform1f(u.uGrain, grain); s.gl.uniform2f(u.uRes, s.W, s.H);
+    s.gl.uniform1f(u.uTime, time); s.gl.uniform1f(u.uGrain, grain); s.gl.uniform1f(u.uSharpen, sharpen); s.gl.uniform2f(u.uRes, s.W, s.H);
   });
 }

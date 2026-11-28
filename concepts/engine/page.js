@@ -87,7 +87,7 @@ async function main() {
   const roof = new PhotoShot(stage, { color: rc, depth: rd, name: 'roof', focal: [0.5, portrait ? 0.62 : 0.6], screen: { geo: rgeo, power: 0, dots: 0.8, content } });
   const side = new PhotoShot(stage, { color: sc, depth: sd, name: 'side', focal: [0.47, 0.42], screen: { geo: sgeo, power: 0, dots: 0.4, content } });
   const video = document.querySelector('video.coast');
-  video.src = M(portrait ? 'port-lighthouse-tall-1080.mp4' : 'coast-highway-1080.mp4');
+  video.src = M('coast-highway-1080.mp4');
   const coast = new FilmShot(stage, { video, name: 'coast', focal: [0.5, 0.5] });
   track(new Promise((r) => { if (video.readyState >= 2) r(); else video.addEventListener('loadeddata', r, { once: true }); setTimeout(r, 2500); }), 2);
 
@@ -124,7 +124,7 @@ async function main() {
     const changed = S.forceSymbol ? content.set(2, 0) : content.set(m.index, m.k);
     r.a.render(A_, t);
     if (r.b && r.mix > 0) r.b.render(B_, t);
-    composite(stage, A_, r.b && r.mix > 0 ? B_ : null, { mix: r.b ? r.mix : 0, mode: r.mode, fade: 1, time: t, grain: 0.03 });
+    composite(stage, A_, r.b && r.mix > 0 ? B_ : null, { mix: r.b ? r.mix : 0, mode: r.mode, fade: 1, time: t, grain: 0, sharpen: 0.35 });
     // only the film that is on screen plays
     const filmOn = r.a === coast || (r.b === coast && r.mix > 0);
     if (!CAPTURE) { if (filmOn && video.paused) video.play().catch(() => {}); if (!filmOn && !video.paused) video.pause(); }
