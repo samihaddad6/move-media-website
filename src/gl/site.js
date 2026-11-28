@@ -74,6 +74,7 @@ export async function prepare(onProgress) {
     step(loadImage(url(portrait ? 'city-tall-depth.png' : 'city-depth.png'))),
   ]);
   const city = new PhotoShot(stage, { color: cc, depth: cd, name: 'city', focal: portrait ? [0.5, 0.5] : [1, 0.5] });
+  city.cam.maxDepth = 0.62;   // the nearest thing in each picture: the lens never gathers further than it needs
   const film = { stage, portrait, capture, shots: { city }, ready: false };
   // the rest
   const rest = Promise.all([
@@ -92,6 +93,7 @@ export async function prepare(onProgress) {
     film.content = content;
     film.shots.roof = new PhotoShot(stage, { color: rc, depth: rd, name: 'roof', focal: [0.5, portrait ? 0.62 : 0.6], screen: { geo: rgeo, power: 0, dots: 0.8, content } });
     film.shots.side = new PhotoShot(stage, { color: sc, depth: sd, name: 'side', focal: [0.47, 0.42], screen: { geo: sgeo, power: 0, dots: 0.4, content } });
+    film.shots.roof.cam.maxDepth = 0.68; film.shots.side.cam.maxDepth = 0.6;
     const fc = (g, u, v) => { const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = g.face; const t = [x0 + (x1 - x0) * u, y0 + (y1 - y0) * u], b = [x3 + (x2 - x3) * u, y3 + (y2 - y3) * u]; return [t[0] + (b[0] - t[0]) * v, t[1] + (b[1] - t[1]) * v]; };
     film.faceAt = fc(rgeo, 0.5, 0.5); film.symbolAt = fc(rgeo, 0.5, 0.49);
     film.sideAt = [hx + hw / 2, hy + hh * 1.6];

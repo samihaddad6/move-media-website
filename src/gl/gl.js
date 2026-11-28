@@ -161,12 +161,13 @@ void main(){
   vec4 c0 = texture(uSrc, vUv);
   float coc0 = uFlat > 0.0 ? uFlat : min(abs(c0.a - uFocus) * uAperture, uMaxR);
   float R = uFlat > 0.0 ? uFlat : uMaxR;
-  if (R < 0.6) { o = vec4(c0.rgb, c0.a); return; }
+  if (R < 0.6) { o = vec4(c0.rgb, 1.0); return; }
   vec3 acc = lin(c0.rgb) * 0.5; float wsum = 0.5;
   const float GA = 2.39996323;
-  float N = R > 12.0 ? 64.0 : 36.0;
-  float lod = max(0.0, log2(R / 10.0));
-  for (float i = 1.0; i <= 64.0; i++) {
+  float N = R > 12.0 ? 30.0 : 18.0;
+  // each tap reads a pre-blurred level as wide as the gap between taps, so circles are smooth, never dotted
+  float lod = max(0.0, log2(R * sqrt(3.1416 / N)) + 0.25);
+  for (float i = 1.0; i <= 30.0; i++) {
     if (i > N) break;
     float r = sqrt((i - 0.5) / N) * R;
     float a = i * GA;
@@ -177,10 +178,10 @@ void main(){
     // a tap behind the focus plane cannot bleed over a sharp tap in front of it
     w *= uFlat > 0.0 ? 1.0 : mix(1.0, clamp(coc0 - r + 1.0, 0.0, 1.0), step(s.a, c0.a));
     vec3 l = lin(s.rgb);
-    float hl = 1.0 + 5.0 * smoothstep(0.55, 0.95, max(l.r, max(l.g, l.b)));
+    float hl = 1.0 + 1.6 * smoothstep(0.55, 0.95, max(l.r, max(l.g, l.b)));
     acc += l * w * hl; wsum += w * hl;
   }
-  o = vec4(srgb(acc / wsum), c0.a);
+  o = vec4(srgb(acc / wsum), 1.0 - clamp((coc0 - 0.5) / 2.5, 0.0, 1.0));
 }`;
 
 // 4. Film: a video frame, cover-fitted, with a slow push-in.
@@ -201,9 +202,9 @@ uniform float uMix, uMode, uFade, uTime, uGrain, uSharpen, uScrimB, uScrimT;
 uniform vec2 uRes;
 vec3 sharp(sampler2D t, vec2 uv){
   vec2 e = 1.0 / uRes;
-  vec3 c = texture(t, uv).rgb;
+  vec4 c4 = texture(t, uv); vec3 c = c4.rgb;
   vec3 n = texture(t, uv + vec2(e.x, 0.0)).rgb + texture(t, uv - vec2(e.x, 0.0)).rgb + texture(t, uv + vec2(0.0, e.y)).rgb + texture(t, uv - vec2(0.0, e.y)).rgb;
-  return clamp(c + (c - n * 0.25) * uSharpen, 0.0, 1.0);
+  return clamp(c + (c - n * 0.25) * uSharpen * c4.a, 0.0, 1.0);
 }
 void main(){
   vec3 a = sharp(uA, vUv), b = sharp(uB, vUv), c;
@@ -379,10 +380,12 @@ export class PhotoShot {
       s.gl.uniform1f(u.uSteps, Math.round((s.weak ? 12 : 22) * (c.steps || 1)));
     });
     const k = target.w / 1440;
-    if (c.maxR > 12) { s.gl.bindTexture(s.gl.TEXTURE_2D, mid.tex); s.gl.generateMipmap(s.gl.TEXTURE_2D); s.gl.bindTexture(s.gl.TEXTURE_2D, null); }
+    const reach = Math.max(c.focus - (c.minDepth ?? 0), (c.maxDepth ?? 1) - c.focus);
+    const R = Math.min(c.maxR, (c.aperture || 0) * reach) * k;
+    if (R > 12) { s.gl.bindTexture(s.gl.TEXTURE_2D, mid.tex); s.gl.generateMipmap(s.gl.TEXTURE_2D); s.gl.bindTexture(s.gl.TEXTURE_2D, null); }
     s.draw(s.P.dof, target, (u, T) => {
       T('uSrc', mid.tex); s.gl.uniform2f(u.uRes, target.w, target.h);
-      s.gl.uniform1f(u.uFocus, c.focus); s.gl.uniform1f(u.uAperture, c.aperture * k); s.gl.uniform1f(u.uMaxR, c.maxR * k); s.gl.uniform1f(u.uFlat, (c.flat || 0) * k);
+      s.gl.uniform1f(u.uFocus, c.focus); s.gl.uniform1f(u.uAperture, c.aperture * k); s.gl.uniform1f(u.uMaxR, R); s.gl.uniform1f(u.uFlat, (c.flat || 0) * k);
     });
   }
 }
@@ -397,12 +400,13 @@ export class FilmShot {
     const s = this.s, v = this.video;
     if (v.readyState >= 2) { if (!this.tex) this.tex = s.texture(v); else s.update(this.tex, v); }
     if (!this.tex) return;
-    const mid = s.fbo('mid', target.w, target.h);
+    const mid = s.fbo('midv', target.w, target.h, true);
     s.draw(s.P.video, mid, (u, T) => {
       T('uTex', this.tex); s.gl.uniform2f(u.uView, target.w, target.h); s.gl.uniform2f(u.uImg, v.videoWidth, v.videoHeight);
       s.gl.uniform2fv(u.uFocal, this.focal); s.gl.uniform1f(u.uZoom, this.cam.zoom); s.gl.uniform1f(u.uDepthConst, 0.5);
     });
     const k = target.w / 1440;
+    if ((this.cam.flat || 0) * k > 12) { s.gl.bindTexture(s.gl.TEXTURE_2D, mid.tex); s.gl.generateMipmap(s.gl.TEXTURE_2D); s.gl.bindTexture(s.gl.TEXTURE_2D, null); }
     s.draw(s.P.dof, target, (u, T) => {
       T('uSrc', mid.tex); s.gl.uniform2f(u.uRes, target.w, target.h);
       s.gl.uniform1f(u.uFocus, 0.5); s.gl.uniform1f(u.uAperture, 0); s.gl.uniform1f(u.uMaxR, 0); s.gl.uniform1f(u.uFlat, (this.cam.flat || 0) * k);
