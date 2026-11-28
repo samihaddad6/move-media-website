@@ -166,10 +166,11 @@ void main(){
   const float GA = 2.39996323;
   float N = R > 24.0 ? 40.0 : R > 12.0 ? 28.0 : 18.0;
   // each tap reads a pre-blurred level as wide as the gap between taps, so circles are smooth, never dotted
-  float lod = max(0.0, log2(R * sqrt(3.1416 / N)) + 0.55);
+  // (pre-blurred levels are only refreshed for wide circles, so only wide circles read them)
+  float lod = R > 4.0 ? max(0.0, log2(R * sqrt(3.1416 / N)) + 0.55) : 0.0;
   // the centre is read from the same softened level, or every light would keep a sharp point in its circle
   float cw = clamp(1.0 - coc0 / 3.0, 0.0, 1.0);
-  vec3 cc = mix(lin(textureLod(uSrc, vUv, min(lod, log2(max(coc0, 1.0)))).rgb), lin(c0.rgb), cw);
+  vec3 cc = mix(lin(textureLod(uSrc, vUv, min(lod, log2(max(coc0, 1.0)))).rgb), lin(c0.rgb), lod > 0.0 ? cw : 1.0);
   vec3 acc = cc * 0.5; float wsum = 0.5;
   for (float i = 1.0; i <= 40.0; i++) {
     if (i > N) break;
@@ -386,7 +387,7 @@ export class PhotoShot {
     const k = target.w / 1440;
     const reach = Math.max(c.focus - (c.minDepth ?? 0), (c.maxDepth ?? 1) - c.focus);
     const R = Math.min(c.maxR, (c.aperture || 0) * reach) * k;
-    if (R > 12) { s.gl.bindTexture(s.gl.TEXTURE_2D, mid.tex); s.gl.generateMipmap(s.gl.TEXTURE_2D); s.gl.bindTexture(s.gl.TEXTURE_2D, null); }
+    if (R > 4) { s.gl.bindTexture(s.gl.TEXTURE_2D, mid.tex); s.gl.generateMipmap(s.gl.TEXTURE_2D); s.gl.bindTexture(s.gl.TEXTURE_2D, null); }
     s.draw(s.P.dof, target, (u, T) => {
       T('uSrc', mid.tex); s.gl.uniform2f(u.uRes, target.w, target.h);
       s.gl.uniform1f(u.uFocus, c.focus); s.gl.uniform1f(u.uAperture, c.aperture * k); s.gl.uniform1f(u.uMaxR, R); s.gl.uniform1f(u.uFlat, (c.flat || 0) * k);
@@ -410,7 +411,7 @@ export class FilmShot {
       s.gl.uniform2fv(u.uFocal, this.focal); s.gl.uniform1f(u.uZoom, this.cam.zoom); s.gl.uniform1f(u.uDepthConst, 0.5);
     });
     const k = target.w / 1440;
-    if ((this.cam.flat || 0) * k > 12) { s.gl.bindTexture(s.gl.TEXTURE_2D, mid.tex); s.gl.generateMipmap(s.gl.TEXTURE_2D); s.gl.bindTexture(s.gl.TEXTURE_2D, null); }
+    if ((this.cam.flat || 0) * k > 4) { s.gl.bindTexture(s.gl.TEXTURE_2D, mid.tex); s.gl.generateMipmap(s.gl.TEXTURE_2D); s.gl.bindTexture(s.gl.TEXTURE_2D, null); }
     s.draw(s.P.dof, target, (u, T) => {
       T('uSrc', mid.tex); s.gl.uniform2f(u.uRes, target.w, target.h);
       s.gl.uniform1f(u.uFocus, 0.5); s.gl.uniform1f(u.uAperture, 0); s.gl.uniform1f(u.uMaxR, 0); s.gl.uniform1f(u.uFlat, (this.cam.flat || 0) * k);
