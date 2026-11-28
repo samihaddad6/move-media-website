@@ -146,6 +146,7 @@ export function run(film, { lenisRaf } = {}) {
     const R = { a: city, b: null, mix: 0, mode: 0, on: true };
     film.forceSymbol = false; city.route = null;
     const W0s = geo.how.top - vh * 0.5, F0s = geo.foot.top - vh;
+    film.scrimH = portrait && y > geo.about.top - vh * 0.3 && y < W0s ? 1 : 0;
     film.scrim = y > F0s ? 0.78 : y > W0s ? 0.82 : y > geo.about.top - vh * 0.3 ? 0.74 : y > geo.taxi.top ? 0.45 : 0.3;
     const T0 = geo.taxi.top, T1 = geo.taxi.top + geo.taxi.h - vh;
     const A0 = T1, A1 = geo.about.top + geo.about.h - vh;
@@ -263,7 +264,7 @@ export function run(film, { lenisRaf } = {}) {
     const A_ = tgt('A', r.a), B_ = r.b && r.mix > 0 ? tgt('B', r.b) : null;
     r.a.render(A_, t);
     if (B_) r.b.render(B_, t);
-    composite(stage, A_, B_, { mix: r.mix, mode: r.mode, scrimB: film.scrim ?? 0.3, scrimT: 0.4 });
+    composite(stage, A_, B_, { mix: r.mix, mode: r.mode, scrimB: film.scrim ?? 0.3, scrimT: 0.4, scrimH: film.scrimH || 0 });
     if (film.video && !capture) {
       const on = r.a === film.shots.coast || (r.b === film.shots.coast && r.mix > 0);
       if (on && film.video.paused) film.video.play().catch(() => {});

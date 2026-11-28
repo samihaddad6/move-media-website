@@ -203,7 +203,7 @@ void main(){
 // 5. The edit: two shots, how they are joined, and the grain of the film over everything.
 const FS_COMP = COMMON + `
 uniform sampler2D uA, uB;
-uniform float uMix, uMode, uFade, uTime, uGrain, uSharpen, uScrimB, uScrimT;
+uniform float uMix, uMode, uFade, uTime, uGrain, uSharpen, uScrimB, uScrimT, uScrimH;
 uniform vec2 uRes;
 vec3 sharp(sampler2D t, vec2 uv){
   vec2 e = 1.0 / uRes;
@@ -220,7 +220,7 @@ void main(){
   } else c = uMix < 0.5 ? a : b;                                            // a cut
   c *= uFade;
   // a darker ground under the type, like a graduated filter on the lens (fixed to the frame, not the page)
-  float gb = pow(smoothstep(0.58, 0.0, vUv.y), 1.25);
+  float gb = pow(smoothstep(0.58 + 0.3 * uScrimH, 0.0, vUv.y), 1.25);
   float tp = smoothstep(0.80, 1.0, vUv.y);
   c = srgb(lin(c) * (1.0 - uScrimB * gb) * (1.0 - uScrimT * tp));
   // fine grain, strongest in the mid-tones, a new frame 24 times a second
@@ -427,11 +427,11 @@ export function softness(shot) {
   return Math.min(c.maxR || 0, (c.aperture || 0) * Math.abs((c.subject ?? 0.05) - c.focus));
 }
 
-export function composite(stage, a, b, { mix = 0, mode = 0, fade = 1, time = 0, grain = 0.0, sharpen = 0.35, scrimB = 0, scrimT = 0.35 }) {
+export function composite(stage, a, b, { mix = 0, mode = 0, fade = 1, time = 0, grain = 0.0, sharpen = 0.35, scrimB = 0, scrimT = 0.35, scrimH = 0 }) {
   const s = stage;
   s.draw(s.P.comp, null, (u, T) => {
     T('uA', a.tex); T('uB', (b || a).tex);
     s.gl.uniform1f(u.uMix, mix); s.gl.uniform1f(u.uMode, mode); s.gl.uniform1f(u.uFade, fade);
-    s.gl.uniform1f(u.uTime, time); s.gl.uniform1f(u.uGrain, grain); s.gl.uniform1f(u.uSharpen, sharpen); s.gl.uniform1f(u.uScrimB, scrimB); s.gl.uniform1f(u.uScrimT, scrimT); s.gl.uniform2f(u.uRes, s.W, s.H);
+    s.gl.uniform1f(u.uTime, time); s.gl.uniform1f(u.uGrain, grain); s.gl.uniform1f(u.uSharpen, sharpen); s.gl.uniform1f(u.uScrimB, scrimB); s.gl.uniform1f(u.uScrimT, scrimT); s.gl.uniform1f(u.uScrimH, scrimH); s.gl.uniform2f(u.uRes, s.W, s.H);
   });
 }
