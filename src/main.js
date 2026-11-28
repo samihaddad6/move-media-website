@@ -50,6 +50,12 @@ function finish() {
     film = r;
     loader.classList.add('out');
     setTimeout(() => loader.classList.add('gone'), 850);
+    // the pictures further down start loading in the background once the opening is on screen,
+    // a few at a time, so they are ready long before the visitor reaches them
+    setTimeout(() => {
+      const lazy = [...document.querySelectorAll('img[loading="lazy"]')];
+      lazy.forEach((img, i) => setTimeout(() => { img.loading = 'eager'; }, 400 + i * 160));
+    }, 1200);
     motionReady.then((m) => {
       m.start({ reduced, lite, film: !!film });
       if (film) { film.m.run(film.f); revealHeadline(); }
@@ -122,8 +128,24 @@ function watchTheme() {
   themed.forEach((s) => themeIO.observe(s));
 }
 watchTheme();
+/* the "Scroll down" cue stays on screen all the way down, takes the colour of the section under it,
+   and leaves only at the very end of the page (it returns on the way back up) */
+const cue = document.querySelector('.hero-cue');
+let cueIO;
+function watchCue() {
+  if (!cue) return;
+  cueIO?.disconnect();
+  const y = innerHeight - 56;
+  cueIO = new IntersectionObserver((es) => {
+    for (const e of es) if (e.isIntersecting) cue.classList.toggle('on-light', e.target.dataset.theme === 'light');
+  }, { rootMargin: `-${y}px 0px -${Math.max(0, innerHeight - y - 1)}px 0px` });
+  themed.forEach((s) => cueIO.observe(s));
+}
+watchCue();
+const cueEnd = () => cue?.classList.toggle('at-end', scrollY > document.documentElement.scrollHeight - innerHeight * 1.12);
+addEventListener('scroll', cueEnd, { passive: true }); cueEnd();
 let lastW = innerWidth;
-addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; watchTheme(); } });
+addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; watchTheme(); watchCue(); } });
 
 /* ---------- full-screen menu ---------- */
 const menu = document.getElementById('menu');
@@ -133,16 +155,18 @@ function openMenu() {
   clearTimeout(closeTimer); menuOpen = true;
   menu.hidden = false; openBtn.setAttribute('aria-expanded', 'true');
   doc.style.overflow = 'hidden';   // touch devices have no Lenis to stop
-  requestAnimationFrame(() => menu.classList.add('open'));
+  doc.classList.add('menu-is-open');
+  menu.querySelectorAll('.pv-i').forEach((i) => { i.loading = 'eager'; });
+  requestAnimationFrame(() => requestAnimationFrame(() => menu.classList.add('open')));
   motion?.lenis?.stop(); closeBtn.focus();
 }
 function closeMenu(go) {
   if (!menuOpen) return;
   menuOpen = false;
   menu.classList.remove('open'); openBtn.setAttribute('aria-expanded', 'false');
-  doc.style.overflow = '';
+  doc.style.overflow = ''; doc.classList.remove('menu-is-open');
   motion?.lenis?.start();
-  closeTimer = setTimeout(() => { menu.hidden = true; if (!go) openBtn.focus(); }, 450);
+  closeTimer = setTimeout(() => { menu.hidden = true; if (!go) openBtn.focus(); }, 620);
 }
 openBtn.addEventListener('click', openMenu);
 closeBtn.addEventListener('click', () => closeMenu());
@@ -155,6 +179,11 @@ menu.addEventListener('keydown', (e) => {
   }
 });
 menu.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => closeMenu(true)));
+// the picture beside the links follows the link under the pointer or the keyboard focus
+const pvs = [...menu.querySelectorAll('.pv-i')];
+const showPv = (i) => { pvs.forEach((p, n) => p.classList.toggle('on', n === i)); menu.querySelectorAll('[data-pv]').forEach((a) => a.classList.toggle('is-on', +a.dataset.pv === i)); };
+menu.querySelectorAll('[data-pv]').forEach((a) => { const i = +a.dataset.pv; a.addEventListener('mouseenter', () => showPv(i)); a.addEventListener('focus', () => showPv(i)); });
+menu.querySelector('.menu-links').addEventListener('mouseleave', () => menu.querySelectorAll('[data-pv]').forEach((a) => a.classList.remove('is-on')));
 
 /* ---------- anchor links go through the smooth scroll when it runs ---------- */
 document.addEventListener('click', (e) => {

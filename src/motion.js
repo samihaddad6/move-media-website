@@ -31,7 +31,7 @@ export function start({ reduced, film = false }) {
 
   /* opening: a slow push-in, like a camera on a slider; the line and the cue let go */
   if (!film) gsap.to('.hero-media', { scale: 1.08, yPercent: 3, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
-  gsap.fromTo(['.hero-text', '.hero-cue', '.hero-cap'], { opacity: 1, y: 0 }, { opacity: 0, y: -12, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: '22% top', scrub: true } });
+  gsap.fromTo(['.hero-text', '.hero-cap'], { opacity: 1, y: 0 }, { opacity: 0, y: -12, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: '22% top', scrub: true } });
   const drift = $('.drift');
   if (!film) new IntersectionObserver(([e]) => { drift.style.animationPlayState = e.isIntersecting ? 'running' : 'paused'; }).observe($('.hero'));
 
@@ -77,12 +77,19 @@ export function start({ reduced, film = false }) {
   /* the route draws itself, once, as one thin line */
   gsap.to('.route-line', { strokeDashoffset: 0, ease: 'none', scrollTrigger: { trigger: '.route', start: 'top 85%', end: 'bottom 45%', scrub: true } });
 
-  /* coverage: the pictures move apart around the heading */
-  $$('.k').forEach((k) => {
-    const [dx, dy] = k.dataset.k.split(',').map(Number);
-    gsap.fromTo(k, { x: () => -dx * innerWidth * 0.03, y: () => -dy * innerHeight * 0.04 },
-      { x: () => dx * innerWidth * 0.09, y: () => dy * innerHeight * 0.16, ease: 'none', scrollTrigger: { trigger: '.constellation', start: 'top bottom', end: 'bottom top', scrub: true, invalidateOnRefresh: true } });
-  });
+  /* coverage: four pictures start close round the heading and, as you scroll, fly out to the corners
+     of the screen while they grow, each at its own speed (the coast road is a film) */
+  const ks = $$('.k');
+  if (ks.length) {
+    const tl = gsap.timeline({ scrollTrigger: { trigger: '.constellation', start: 'top top', end: 'bottom bottom', scrub: true, invalidateOnRefresh: true } });
+    ks.forEach((k) => {
+      const [dx, dy] = k.dataset.k.split(',').map(Number), sp = parseFloat(k.dataset.ks || '1');
+      tl.fromTo(k, { x: 0, y: 0, scale: 0.94 }, { x: () => dx * innerWidth * 0.44 * sp, y: () => dy * innerHeight * 0.52 * sp, scale: 1.0 + 0.62 * sp, ease: 'power1.in', duration: 1 }, 0);
+    });
+    tl.fromTo('.constellation .display', { scale: 1 }, { scale: 1.06, ease: 'none', duration: 1 }, 0);
+    const kv = $('.k-film video');
+    if (kv) new IntersectionObserver(([e]) => { if (e.isIntersecting) kv.play().catch(() => {}); else kv.pause(); }, { rootMargin: '20% 0px' }).observe(kv);
+  }
 
   setupWho();
 

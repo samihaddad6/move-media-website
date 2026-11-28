@@ -397,17 +397,22 @@ export class PhotoShot {
 
 // A filmed shot (a graded clip), with the same lens.
 export class FilmShot {
-  constructor(stage, { video, focal = [0.5, 0.5], name }) {
+  constructor(stage, { video, poster = null, focal = [0.5, 0.5], name }) {
     this.s = stage; this.video = video; this.focal = focal; this.name = name; this.tex = null;
+    this.poster = poster ? stage.texture(poster) : null;
     this.cam = { zoom: 1, flat: 0 };
   }
   render(target) {
     const s = this.s, v = this.video;
-    if (v.readyState >= 2) { if (!this.tex) this.tex = s.texture(v); else s.update(this.tex, v); }
-    if (!this.tex) return;
+    // the film once it is running; until then (or if the browser will not play it) its first frame, still
+    const live = v.readyState >= 2 && v.currentTime > 0;
+    if (live) { if (!this.tex) this.tex = s.texture(v); else s.update(this.tex, v); }
+    const src = live ? this.tex : this.poster;
+    if (!src) return;
+    const size = live ? [v.videoWidth, v.videoHeight] : [this.poster.w, this.poster.h];
     const mid = s.fbo('midv', target.w, target.h, true);
     s.draw(s.P.video, mid, (u, T) => {
-      T('uTex', this.tex); s.gl.uniform2f(u.uView, target.w, target.h); s.gl.uniform2f(u.uImg, v.videoWidth, v.videoHeight);
+      T('uTex', src); s.gl.uniform2f(u.uView, target.w, target.h); s.gl.uniform2f(u.uImg, size[0], size[1]);
       s.gl.uniform2fv(u.uFocal, this.focal); s.gl.uniform1f(u.uZoom, this.cam.zoom); s.gl.uniform1f(u.uDepthConst, 0.5);
     });
     const k = target.w / 1440;

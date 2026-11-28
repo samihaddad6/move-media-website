@@ -37,6 +37,7 @@ const MEDIA = {
   'side-depth.png': new URL('../media4/side-depth.png', import.meta.url).href,
   'side-geo.json': new URL('../media4/side-geo.json', import.meta.url).href,
   'coast-highway-1080.mp4': new URL('../media4/coast-highway-1080.mp4', import.meta.url).href,
+  'coast-poster.jpg': new URL('../media4/coast-poster.jpg', import.meta.url).href,
   'logo-h-dark.svg': new URL('../media4/logo-h-dark.svg', import.meta.url).href,
   'symbol-orange.svg': new URL('../media4/symbol-orange.svg', import.meta.url).href,
 };
@@ -83,8 +84,9 @@ export async function prepare(onProgress) {
     step(loadImage(url('side-plate-2400.jpg'))), step(loadImage(url('side-depth.png'))),
     step(fetch(url(portrait ? 'roof-tall-geo.json' : 'roof-geo.json')).then((r) => r.json())),
     step(fetch(url('side-geo.json')).then((r) => r.json())),
+    loadImage(url('coast-poster.jpg')).catch(() => null),
     step(document.fonts.ready.then(() => makeContent(stage, { logoUrl: url('logo-h-dark.svg'), symbolUrl: url('symbol-orange.svg') }))),
-  ]).then(([rc, rd, sc, sd, rgeo, sgeo, content]) => {
+  ]).then(([rc, rd, sc, sd, rgeo, sgeo, poster, content]) => {
     const [hx, hy, hw, hh] = sgeo.housing, [px, py, pw, ph] = sgeo.panel;
     sgeo.face = [[hx, hy], [hx + hw, hy], [hx + hw, hy + hh], [hx, hy + hh]];
     sgeo.panelInFace = [(px - hx) / hw, (py - hy) / hh, pw / hw, ph / hh];
@@ -104,7 +106,7 @@ export async function prepare(onProgress) {
     video.className = 'film-src'; video.src = url('coast-highway-1080.mp4');
     document.body.append(video);
     film.video = video;
-    film.shots.coast = new FilmShot(stage, { video, name: 'coast', focal: [0.5, 0.5] });
+    film.shots.coast = new FilmShot(stage, { video, poster, name: 'coast', focal: [0.5, 0.5] });
     film.ready = true;
     if (big) loadImage(url('city-3840.jpg')).then((im) => { stage.update(city.color, im); city.img = [im.width, im.height]; film.sharpened = true; }).catch(() => {});
   });
@@ -221,19 +223,20 @@ export function run(film, { lenisRaf } = {}) {
         Object.assign(roof.cam, base, { dolly: 0.06 + 0.06 * w, zoom: (portrait ? 1.25 : 1.7) + (portrait ? 0.1 : 0.25) * w });
         return { a: roof, mix: 0, mode: 0 };
       }
-      if (w < 0.62) {
+      if (w < 0.57) {
         // step 3: the camera closes on the orange symbol; it softens into a disc of light...
         film.forceSymbol = true;
         roof.screen.power = 1; roof.screen.wipe = 2;
-        const zin = inout(seg(w, 0.5, 0.62));
+        const zin = inout(seg(w, 0.5, 0.57));
         Object.assign(roof.cam, base, { at: film.symbolAt, toK: 1, to: [0.5, 0.5], dolly: 0.09, zoom: (portrait ? 1.35 : 1.82) + (portrait ? 2.4 : 3.0) * zin,
-          aperture: lerp(0, 60, seg(w, 0.55, 0.62)), maxR: lerp(30, 44, seg(w, 0.55, 0.62)), focus: lerp(0.44, 0.0, seg(w, 0.55, 0.62)) });
+          aperture: lerp(0, 60, seg(w, 0.53, 0.57)), maxR: lerp(30, 44, seg(w, 0.53, 0.57)), focus: lerp(0.44, 0.0, seg(w, 0.53, 0.57)) });
         return { a: roof, mix: 0, mode: 0 };
       }
       // ...and the same disc is a light in the city at night: the camera pulls back and the lens finds the city
-      const zout = inout(seg(w, 0.62, 0.75));
-      Object.assign(city.cam, cityCam, { at: portAt, to: [0.5, 0.5], toK: 1 - zout, dolly: 0.02 * zout, zoom: lerp(9, 1.15, zout),
-        focus: lerp(0.9, 0.05, seg(w, 0.64, 0.75)), aperture: lerp(60, 0, seg(w, 0.68, 0.76)), maxR: 44 });
+      // (the pull-back ends well before step 4, so step 3 holds on the city for a moment)
+      const zout = inout(seg(w, 0.57, 0.67));
+      Object.assign(city.cam, cityCam, { at: portAt, to: [0.5, 0.5], toK: 1 - zout, dolly: 0.02 * zout + 0.02 * seg(w, 0.67, 0.75), zoom: lerp(9, 1.15, zout),
+        focus: lerp(0.9, 0.05, seg(w, 0.58, 0.67)), aperture: lerp(60, 0, seg(w, 0.62, 0.68)), maxR: 44 });
       // step 4: that light travels its route through the city, the camera sliding slowly beside it
       const s4 = seg(w, 0.75, 1);
       if (w > 0.75) Object.assign(city.cam, { x: -0.025 * inout(s4), zoom: 1.15 - 0.03 * s4 });
@@ -266,7 +269,8 @@ export function run(film, { lenisRaf } = {}) {
     if (B_) r.b.render(B_, t);
     composite(stage, A_, B_, { mix: r.mix, mode: r.mode, scrimB: film.scrim ?? 0.3, scrimT: 0.4, scrimH: film.scrimH || 0 });
     if (film.video && !capture) {
-      const on = r.a === film.shots.coast || (r.b === film.shots.coast && r.mix > 0);
+      const near = y > geo.taxi.top + geo.taxi.h - geo.vh * 2.5 && y < geo.how.top + geo.vh * 0.5;
+      const on = near || r.a === film.shots.coast || (r.b === film.shots.coast && r.mix > 0);
       if (on && film.video.paused) film.video.play().catch(() => {});
       if (!on && !film.video.paused) film.video.pause();
     }
