@@ -75,7 +75,7 @@ function revealHeadline() {
   if (!h || h.dataset.split) return;
   h.dataset.split = '1';
   const lines = h.innerHTML.split(/<br\s*\/?>/i);
-  h.innerHTML = lines.map((l, i) => `<span class="ln"><span style="transition-delay:${0.12 + i * 0.09}s">${l}</span></span>`).join('');
+  h.innerHTML = lines.map((l, i) => `<span class="ln"><span style="transition-delay:${0.12 + i * 0.09}s">${l}</span></span>`).join(' ');
   requestAnimationFrame(() => requestAnimationFrame(() => h.classList.add('in')));
 }
 

@@ -30,13 +30,13 @@ Kept in `v4-sources/raw` and `v4-sources/models` on Sami's laptop. Each clip is 
 | Sea of clouds over the Lebanese mountains, 4K | https://www.pexels.com/video/5903753/ | Michele Esposito | Pexels Licence | Candidate (mountains above the city) |
 | Golden hills and pines, 4K | https://www.pexels.com/video/5903756/ | Michele Esposito | Pexels Licence | Candidate |
 | The Byblos coast from the air, 4K | https://www.pexels.com/video/27062781/ | Furkan Demirbas | Pexels Licence | Candidate (the coast by day) |
-| The Beirut port and lighthouse, 4K portrait | https://www.pexels.com/video/11174637/ | Sam Drubi | Pexels Licence | Concept round, phones: About |
-| The coast highway from above | https://www.pexels.com/video/5649326/ | Herve Piglowski | Pexels Licence | Concept round, desktop: About |
+| The Beirut port and lighthouse, 4K portrait | https://www.pexels.com/video/11174637/ | Sam Drubi | Pexels Licence | Not used (removed after the concept round) |
+| The coast highway from above | https://www.pexels.com/video/5649326/ | Herve Piglowski | Pexels Licence | Version 4: About (graded, 12 seconds) |
 | The bay from the hills | https://www.pexels.com/video/5649314/ | Herve Piglowski | Pexels Licence | Candidate |
 | Beirut traffic by day | https://www.pexels.com/video/5681670/ | Herve Piglowski | Pexels Licence | Candidate |
 | The coast with the Beirut lighthouse | https://www.pexels.com/video/5649328/ | Herve Piglowski | Pexels Licence | Candidate |
-| A Beirut street corner (sound) | https://freesound.org/people/batmoz/sounds/648440/ | batmoz | Creative Commons 0 | Optional sound bed |
-| Crickets in a pine forest, Beirut (sound) | https://freesound.org/people/The_Sound_Side/sounds/580354/ | The_Sound_Side | Creative Commons 0 | Optional sound bed |
+| A Beirut street corner (sound) | https://freesound.org/people/batmoz/sounds/648440/ | batmoz | Creative Commons 0 | Version 4: the optional night sound (mixed quietly, off by default) |
+| Crickets in a pine forest, Beirut (sound) | https://freesound.org/people/The_Sound_Side/sounds/580354/ | The_Sound_Side | Creative Commons 0 | Version 4: the optional night sound (mixed quietly, off by default) |
 | Depth Anything V2 Small (depth maps of the photographs) | https://huggingface.co/onnx-community/depth-anything-v2-small | Depth Anything authors, ONNX by onnx-community | Apache 2.0 | Tool only: measures the depth of each photograph for the camera moves |
 
 - Freesound Creative Commons 0: https://creativecommons.org/publicdomain/zero/1.0/
