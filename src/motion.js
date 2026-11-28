@@ -3,7 +3,9 @@
 import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-gsap.registerPlugin(ScrollTrigger);
+import { SplitText } from 'gsap/SplitText';
+import { roller } from './roll.js';
+gsap.registerPlugin(ScrollTrigger, SplitText);
 
 export let lenis = null;
 const $ = (s, r = document) => r.querySelector(s);
@@ -109,6 +111,7 @@ function setupHow(film = false) {
   const cityBox = $('.city-box', el), cityWrap = $('.how-city', el), wipe = $('.wipe', el);
   const shots = $$('.shots picture', el), nums = $$('.how-num', el), steps = $$('.how-step', el), fills = $$('.how-bar i', el);
   const timer = $('.how-timer', el), ring = $('.how-timer .t', el), sec = $('.how-sec', el);
+  const secRoll = film ? roller(sec, 2) : null;
   let geo = null;
 
   const measure = () => {
@@ -185,7 +188,7 @@ function setupHow(film = false) {
   const tick = () => {
     const now = Date.now(), f = (now % 10000) / 10000;
     ring.style.strokeDashoffset = String(1 - f);
-    sec.textContent = String(10 - Math.floor(f * 10));
+    if (secRoll) secRoll(10 - Math.floor(f * 10)); else sec.textContent = String(10 - Math.floor(f * 10));
     show(Math.floor(now / 10000) % shots.length);
     raf = requestAnimationFrame(tick);
   };
@@ -223,7 +226,14 @@ function fades(still) {
     els.forEach((el) => { el.style.opacity = 0; el.style.transition = 'opacity .3s'; io.observe(el); });
     return;
   }
-  els.forEach((el) => gsap.from(el, { opacity: 0, y: 28, duration: 1.1, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 88%', once: true } }));
+  els.forEach((el) => {
+    if (el.matches('.display') && !el.closest('.about')) {
+      const st = SplitText.create(el, { type: 'lines', mask: 'lines', linesClass: 'mline', autoSplit: true,
+        onSplit: (s) => gsap.from(s.lines, { yPercent: 108, duration: 1.25, ease: 'expo.out', stagger: 0.09, scrollTrigger: { trigger: el, start: 'top 88%', once: true } }) });
+      return st;
+    }
+    gsap.from(el, { opacity: 0, y: 28, duration: 1.1, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 88%', once: true } });
+  });
 }
 
 function debounce(fn, ms) { let t; return () => { clearTimeout(t); t = setTimeout(fn, ms); }; }

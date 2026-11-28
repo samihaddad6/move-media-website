@@ -104,7 +104,7 @@ html = f'''<!doctype html>
 
 <header class="bar" data-bar>
   <a class="bar-logo" href="#top" aria-label="Move Media, back to the top"><span class="on-dark">{SVG("horizontal-colour-on-dark")}</span><span class="on-light">{SVG("horizontal-colour")}</span></a>
-  <nav class="bar-nav" aria-label="Main"><button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu" data-menu-open>Menu</button><a href="#contact">Contact</a></nav>
+  <nav class="bar-nav" aria-label="Main"><button class="sound-btn" type="button" aria-pressed="false" data-sound hidden>Sound<i aria-hidden="true"></i></button><button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu" data-menu-open>Menu</button><a href="#contact">Contact</a></nav>
 </header>
 
 <div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="Menu" hidden>

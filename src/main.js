@@ -15,8 +15,10 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 
 /* ---------- loader: real progress. With the film layer (version 4) it may take up to about 3 s while it
    prepares the opening; without it (no WebGL, or reduced motion) it is the version 3 loader, about 1.5 s. ---------- */
+import { roller } from './roll.js';
 const loader = document.querySelector('.loader');
 const pctEl = document.querySelector('[data-pct]');
+const pctRoll = roller(pctEl, 3);
 const heroImg = document.querySelector('.hero img');
 const Q = new URLSearchParams(location.search);
 const wantFilm = !reduced && !Q.has('v3') && typeof WebGL2RenderingContext !== 'undefined';
@@ -40,7 +42,7 @@ const motionReady = import('./motion.js').then((m) => { motion = m; tick('code')
 
 function finish() {
   if (done) return; done = true;
-  pctEl.textContent = '100';
+  pctRoll(100);
   // if the opening is not ready in time, the visitor gets the version 3 page rather than a wait
   const settled = Promise.race([filmReady, new Promise((r) => setTimeout(() => r('late'), 0))]);
   settled.then((r) => {
@@ -62,7 +64,7 @@ function finish() {
   // the counter eases towards the real progress, and is allowed at most CAP ms in total
   const goal = elapsed > CAP ? 1 : Math.min(t, Math.max(0.12, elapsed / 700) * t + 0.0001);
   shown += (goal - shown) * 0.18;
-  pctEl.textContent = String(Math.round(shown * 100));
+  pctRoll(Math.round(shown * 100));
   if ((target >= 0.999 && shown > 0.985 && elapsed > 600) || elapsed > CAP) return finish();
   requestAnimationFrame(frame);
 })(t0);
@@ -75,6 +77,26 @@ function revealHeadline() {
   const lines = h.innerHTML.split(/<br\s*\/?>/i);
   h.innerHTML = lines.map((l, i) => `<span class="ln"><span style="transition-delay:${0.12 + i * 0.09}s">${l}</span></span>`).join('');
   requestAnimationFrame(() => requestAnimationFrame(() => h.classList.add('in')));
+}
+
+/* ---------- sound (version 4): a very quiet bed of Beirut at night, off until the visitor turns it on ---------- */
+const soundBtn = document.querySelector('[data-sound]');
+if (soundBtn && !reduced) {
+  soundBtn.hidden = false;
+  let audio = null, on = false, fade = 0;
+  const ramp = (to, ms) => {
+    cancelAnimationFrame(fade);
+    const from = audio.volume, t0 = performance.now();
+    const step = (now) => { const k = Math.min(1, (now - t0) / ms); audio.volume = from + (to - from) * k; if (k < 1) fade = requestAnimationFrame(step); else if (to === 0) audio.pause(); };
+    fade = requestAnimationFrame(step);
+  };
+  soundBtn.addEventListener('click', () => {
+    on = !on;
+    soundBtn.setAttribute('aria-pressed', String(on));
+    if (!audio) { audio = new Audio(new URL('./media4/night-bed.mp3', import.meta.url).href); audio.loop = true; audio.volume = 0; }
+    if (on) { audio.play().then(() => ramp(0.32, 1400)).catch(() => {}); } else ramp(0, 600);
+  });
+  document.addEventListener('visibilitychange', () => { if (!audio || !on) return; if (document.hidden) audio.pause(); else audio.play().catch(() => {}); });
 }
 
 /* ---------- header: hides going down, returns going up, follows the section colour ---------- */
