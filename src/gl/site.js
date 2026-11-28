@@ -2,7 +2,7 @@
 // About, How it works and the bookend from real photographs (moved through their own depth) and real footage.
 // Direction A (a camera on a slider, chapters joined by focus pulls) with two moments of direction C
 // (a cut on movement in the taxi chapter, and the match cut from the screen to a light in the city).
-import { Stage, PhotoShot, FilmShot, composite, loadImage } from './gl.js';
+import { Stage, PhotoShot, FilmShot, composite, loadImage, softness } from './gl.js';
 import { makeContent, loopAt } from './screen.js';
 import gsap from 'gsap';
 
@@ -94,6 +94,7 @@ export async function prepare(onProgress) {
     film.shots.roof = new PhotoShot(stage, { color: rc, depth: rd, name: 'roof', focal: [0.5, portrait ? 0.62 : 0.6], screen: { geo: rgeo, power: 0, dots: 0.8, content } });
     film.shots.side = new PhotoShot(stage, { color: sc, depth: sd, name: 'side', focal: [0.47, 0.42], screen: { geo: sgeo, power: 0, dots: 0.4, content } });
     film.shots.roof.cam.maxDepth = 0.68; film.shots.side.cam.maxDepth = 0.6;
+    film.shots.roof.cam.subject = 0.44; film.shots.side.cam.subject = 0.34;
     const fc = (g, u, v) => { const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = g.face; const t = [x0 + (x1 - x0) * u, y0 + (y1 - y0) * u], b = [x3 + (x2 - x3) * u, y3 + (y2 - y3) * u]; return [t[0] + (b[0] - t[0]) * v, t[1] + (b[1] - t[1]) * v]; };
     film.faceAt = fc(rgeo, 0.5, 0.5); film.symbolAt = fc(rgeo, 0.5, 0.49);
     film.sideAt = [hx + hw / 2, hy + hh * 1.6];
@@ -244,7 +245,7 @@ export function run(film, { lenisRaf } = {}) {
     if (y < F0) return { ...R, on: false };
     const f = seg(y, F0, geo.foot.top + geo.foot.h - vh);
     Object.assign(city.cam, cityCam, { dolly: 0.1 * (1 - inout(f)), zoom: 1.0 + 0.1 * (1 - inout(f)),
-      focus: lerp(0.05, 0.62, inout(seg(f, 0.55, 1))), aperture: 30, maxR: 22 });
+      focus: lerp(0.05, 0.62, inout(seg(f, 0.55, 1))), aperture: 30 * seg(f, 0.5, 0.7), maxR: 22 });
     return R;
   }
 
@@ -257,10 +258,12 @@ export function run(film, { lenisRaf } = {}) {
       const m = loopAt(t);
       if (film.forceSymbol) film.content.set(2, 0); else film.content.set(m.index, m.k);
     }
-    const A_ = stage.fbo('A', stage.W, stage.H), B_ = stage.fbo('B', stage.W, stage.H);
+    // a frame that is softly out of focus all over is drawn at half resolution: the difference cannot be seen
+    const tgt = (name, sh) => (softness(sh) > 12 ? stage.fbo(name + 'h', Math.ceil(stage.W / 2), Math.ceil(stage.H / 2)) : stage.fbo(name, stage.W, stage.H));
+    const A_ = tgt('A', r.a), B_ = r.b && r.mix > 0 ? tgt('B', r.b) : null;
     r.a.render(A_, t);
-    if (r.b && r.mix > 0) r.b.render(B_, t);
-    composite(stage, A_, r.b && r.mix > 0 ? B_ : null, { mix: r.mix, mode: r.mode, scrimB: film.scrim ?? 0.3, scrimT: 0.4 });
+    if (B_) r.b.render(B_, t);
+    composite(stage, A_, B_, { mix: r.mix, mode: r.mode, scrimB: film.scrim ?? 0.3, scrimT: 0.4 });
     if (film.video && !capture) {
       const on = r.a === film.shots.coast || (r.b === film.shots.coast && r.mix > 0);
       if (on && film.video.paused) film.video.play().catch(() => {});

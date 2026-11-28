@@ -418,6 +418,14 @@ export class FilmShot {
   }
 }
 
+// how soft a shot is right now (px at 1440 wide): a very soft frame can be drawn at half resolution unseen
+export function softness(shot) {
+  const c = shot.cam;
+  if (shot instanceof FilmShot) return c.flat || 0;
+  // how blurred the subject of the picture is (the city, the screen, the taxi): when it is soft, all of it is
+  return Math.min(c.maxR || 0, (c.aperture || 0) * Math.abs((c.subject ?? 0.05) - c.focus));
+}
+
 export function composite(stage, a, b, { mix = 0, mode = 0, fade = 1, time = 0, grain = 0.0, sharpen = 0.35, scrimB = 0, scrimT = 0.35 }) {
   const s = stage;
   s.draw(s.P.comp, null, (u, T) => {
