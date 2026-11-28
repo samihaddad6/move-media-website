@@ -38,3 +38,20 @@ No bloom halos, glows, flares, beams, particles, scanning or glitch effects; no 
 ## Recommendation
 
 Direction C, the edit. Its rack focus on arrival, its cut on movement and its match cut from the screen to a light in the city are the moves a film editor would make, they need no camera movement that a real camera could not make, and the match cut tells the story Sami approved for How it works (the screen becomes one light among the taxis in the city). Inside the chapters, the slow push-ins of direction A can be kept, since they are the same camera on a slider.
+
+## Decision and build (28 November 2026)
+
+Sami chose direction A, the slider, with moments of C. The build:
+
+- Opening: A's slider camera on the Beirut photograph (cut only from the left), moving by itself for the first seconds and on with the scroll; the headline rises line by line behind a mask.
+- Into the taxi chapter: A's focus pull (the city melts into out-of-focus light).
+- Taxi chapter: C's wide shot beside the moving taxi, the screen lighting up, then a cut on the movement to the roof and A's slow push-in to the screen.
+- About: a focus pull to the coast road by day (real footage), with the statement.
+- How it works (version 2 system, four equal steps): the face lights row by row; the loop runs on the 10-second clock with a rolling counter; C's match cut, where the orange symbol on the screen becomes a light in the city at night; that light travels its route while the camera slides beside it.
+- Bookend: the opening picture returns, the camera comes back to rest and the lens lets the city go softly out of focus behind the footer.
+- Close-ups, Why taxi tops, Coverage, Who it is for and Contact keep their approved version 3 structure; their headings now reveal line by line.
+- Sound: an optional, very quiet bed of Beirut at night (crickets in a pine forest with a distant street, both Creative Commons 0), off until the visitor turns it on.
+
+Picture quality after the concept round: the added moving grain was removed (the photographs keep their own), the canvas draws at the screen's full pixel ratio, a light sharpening applies only to what is in focus, and out-of-focus light is smooth.
+
+Measured on Sami's MacBook Air (Apple M2), at the full 2880 by 1800 canvas: every scene draws in 3 to 15.5 ms (60 frames a second needs under 16.7 ms). Frames that are softly out of focus all over are drawn at half resolution, which cannot be seen. The opening is ready in about 1.5 s on an ordinary connection (10 Mbit/s), 1.1 s on a fast one, and about 2 s on Sami's own connection.
