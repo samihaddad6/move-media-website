@@ -70,7 +70,7 @@ export async function prepare(onProgress) {
   const step = (p) => p.then((v) => { done++; onProgress?.(done / total); return v; });
   // the opening first: its picture and depth
   const [cc, cd] = await Promise.all([
-    step(loadImage(url(portrait ? 'city-tall-1200.jpg' : big ? 'city-3840.jpg' : 'city-2560.jpg'))),
+    step(loadImage(url(portrait ? 'city-tall-1200.jpg' : 'city-2560.jpg'))),
     step(loadImage(url(portrait ? 'city-tall-depth.png' : 'city-depth.png'))),
   ]);
   const city = new PhotoShot(stage, { color: cc, depth: cd, name: 'city', focal: portrait ? [0.5, 0.5] : [1, 0.5] });
@@ -103,6 +103,7 @@ export async function prepare(onProgress) {
     film.video = video;
     film.shots.coast = new FilmShot(stage, { video, name: 'coast', focal: [0.5, 0.5] });
     film.ready = true;
+    if (big) loadImage(url('city-3840.jpg')).then((im) => { stage.update(city.color, im); city.img = [im.width, im.height]; film.sharpened = true; }).catch(() => {});
   });
   film.rest = rest;
   if (capture) await rest;
@@ -281,7 +282,7 @@ export function run(film, { lenisRaf } = {}) {
     const t = (now - t0) / 1000, y = Math.round(scrollY);
     const clock = film.ready ? loopAt(t) : { index: 0, k: 0 };
     const vid = film.video && !film.video.paused ? Math.floor(film.video.currentTime * 30) : -1;
-    const key = `${y}|${t < 16.5 ? Math.round(t * 60) : 'r'}|${clock.index}|${Math.round(clock.k * 8)}|${vid}|${film.ready}|${innerWidth}x${innerHeight}`;
+    const key = `${y}|${t < 16.5 ? Math.round(t * 60) : 'r'}|${clock.index}|${Math.round(clock.k * 8)}|${vid}|${film.ready}|${film.sharpened}|${innerWidth}x${innerHeight}`;
     const dt = now - last; last = now;
     if (key === lastKey) return;
     lastKey = key;

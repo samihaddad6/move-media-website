@@ -241,7 +241,8 @@ function program(gl, fs) {
 }
 
 export function loadImage(src) {
-  return new Promise((res, rej) => { const i = new Image(); i.decoding = 'async'; i.onload = () => res(i); i.onerror = rej; i.src = src; });
+  // decoded before it is used, so uploading it to the graphics card never stalls a frame
+  return new Promise((res, rej) => { const i = new Image(); i.decoding = 'async'; i.onload = () => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(() => res(i)); i.onerror = rej; i.src = src; });
 }
 
 // homography from the unit square to a quad (tl, tr, br, bl), then its inverse
