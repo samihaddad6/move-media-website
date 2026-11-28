@@ -12,11 +12,11 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const inOut = gsap.parseEase('power2.inOut');
 
-export function start({ reduced }) {
+export function start({ reduced, film = false }) {
   const doc = document.documentElement;
   if (reduced) { doc.classList.add('no-motion'); fades(true); return; }
 
-  const touch = matchMedia('(hover: none) and (pointer: coarse)').matches;
+  const touch = matchMedia('(hover: none) and (pointer: coarse)').matches || new URLSearchParams(location.search).has('capture');
   if (!touch) {
     lenis = new Lenis({ duration: 1.1, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), smoothWheel: true, syncTouch: false });
     lenis.on('scroll', ScrollTrigger.update);
@@ -28,13 +28,13 @@ export function start({ reduced }) {
   const phone = () => matchMedia('(max-width: 700px)').matches;
 
   /* opening: a slow push-in, like a camera on a slider; the line and the cue let go */
-  gsap.to('.hero-media', { scale: 1.08, yPercent: 3, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
+  if (!film) gsap.to('.hero-media', { scale: 1.08, yPercent: 3, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
   gsap.fromTo(['.hero-text', '.hero-cue', '.hero-cap'], { opacity: 1, y: 0 }, { opacity: 0, y: -12, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: '22% top', scrub: true } });
   const drift = $('.drift');
-  new IntersectionObserver(([e]) => { drift.style.animationPlayState = e.isIntersecting ? 'running' : 'paused'; }).observe($('.hero'));
+  if (!film) new IntersectionObserver(([e]) => { drift.style.animationPlayState = e.isIntersecting ? 'running' : 'paused'; }).observe($('.hero'));
 
   /* taxi chapter: from the street to the roof, a push-in and a soft cross-fade */
-  mm.add({ d: '(min-width: 701px)', m: '(max-width: 700px)' }, (c) => {
+  if (!film) mm.add({ d: '(min-width: 701px)', m: '(max-width: 700px)' }, (c) => {
     const f1 = $('.taxi-frame.f1'), f2 = $('.taxi-frame.f2');
     gsap.set(f1, { transformOrigin: c.conditions.d ? '47% 41%' : '50% 40%' });
     const tl = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: '.taxi', start: 'top top', end: 'bottom bottom', scrub: true } });
@@ -47,7 +47,7 @@ export function start({ reduced }) {
   });
 
   /* pictures that grow: the frame scales open while the picture inside is counter-scaled */
-  $$('[data-grow]').forEach((g) => {
+  $$('[data-grow]').filter((g) => !(film && g.closest('.about'))).forEach((g) => {
     const frame = $('.grow-frame', g), inner = $('.grow-inner', g), figs = $('.figures', g), cap = $('[data-grow-cap]', g);
     const apply = (p) => {
       const cs = getComputedStyle(g);
@@ -64,7 +64,7 @@ export function start({ reduced }) {
     apply(st.progress);
   });
 
-  setupHow();
+  setupHow(film);
 
   /* close-ups: pictures of different sizes drift at different speeds */
   $$('[data-speed]').forEach((f) => {
@@ -85,7 +85,7 @@ export function start({ reduced }) {
   setupWho();
 
   /* the bookend: the opening picture returns and the camera pulls back to rest */
-  gsap.fromTo('.foot-inner', { scale: 1.2 }, { scale: 1, ease: 'none', scrollTrigger: { trigger: '.foot', start: 'top bottom', end: 'bottom bottom', scrub: true } });
+  if (!film) gsap.fromTo('.foot-inner', { scale: 1.2 }, { scale: 1, ease: 'none', scrollTrigger: { trigger: '.foot', start: 'top bottom', end: 'bottom bottom', scrub: true } });
   gsap.fromTo('.foot-mark', { opacity: 0, y: 18 }, { opacity: 1, y: 0, ease: 'none', scrollTrigger: { trigger: '.foot', start: 'top 55%', end: 'top 10%', scrub: true } });
 
   fades(false);
@@ -102,7 +102,7 @@ export function start({ reduced }) {
 const range = (p, a, b) => clamp01((p - a) / (b - a));
 const smooth = (t) => t * t * (3 - 2 * t);
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
-function setupHow() {
+function setupHow(film = false) {
   const el = $('.how');
   if (!el) return;
   const stage = $('.how-stage', el), shot = $('.shot-box', el), shotWrap = $('.how-shot', el);
@@ -132,7 +132,7 @@ function setupHow() {
 
   let loopOn = false, lastPop = '', raf = 0;
   const render = (p) => {
-    if (!geo) measure();
+    if (!film && !geo) measure();
     const seg = p * 4;
     // the copy: each step holds the middle of its quarter and hands over at the joins
     for (let i = 0; i < 4; i++) {
@@ -144,6 +144,13 @@ function setupHow() {
       steps[i].style.transform = `translate3d(0, ${(y * 0.6).toFixed(1)}px, 0)`;
       steps[i].style.visibility = o < 0.01 ? 'hidden' : '';
       fills[i].style.transform = `scaleX(${clamp01(seg - i).toFixed(4)})`;
+    }
+    const tOn0 = smooth(range(p, 0.25, 0.29)) * (1 - smooth(range(p, 0.48, 0.52)));
+    if (film) {
+      timer.style.opacity = tOn0.toFixed(3);
+      const on = seg >= 0.95 && seg < 2.1;
+      if (on !== loopOn) { loopOn = on; if (on) tick(); else cancelAnimationFrame(raf); }
+      return;
     }
     // 1. the advertisement arrives: the face lights row by row, from the top
     wipe.style.transform = `translate3d(0, ${(easeOut(range(p, 0.03, 0.18)) * 101).toFixed(2)}%, 0)`;
@@ -183,7 +190,7 @@ function setupHow() {
     raf = requestAnimationFrame(tick);
   };
   ScrollTrigger.create({ trigger: el, start: 'top top', end: 'bottom bottom',
-    onUpdate: (s) => render(s.progress), onRefresh: (s) => { measure(); render(s.progress); } });
+    onUpdate: (s) => render(s.progress), onRefresh: (s) => { if (!film) measure(); render(s.progress); } });
   render(0);
 }
 

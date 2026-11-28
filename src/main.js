@@ -13,37 +13,69 @@ const lite = !!conn.saveData || /(^|-)2g|3g/.test(conn.effectiveType || '');
 const portrait = () => matchMedia('(max-width: 700px) and (orientation: portrait)').matches;
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 
-/* ---------- loader: real progress, never longer than about 1.5 s ---------- */
+/* ---------- loader: real progress. With the film layer (version 4) it may take up to about 3 s while it
+   prepares the opening; without it (no WebGL, or reduced motion) it is the version 3 loader, about 1.5 s. ---------- */
 const loader = document.querySelector('.loader');
 const pctEl = document.querySelector('[data-pct]');
 const heroImg = document.querySelector('.hero img');
+const Q = new URLSearchParams(location.search);
+const wantFilm = !reduced && !Q.has('v3') && typeof WebGL2RenderingContext !== 'undefined';
+const CAP = Q.has('capture') ? 120000 : wantFilm ? 3000 : 1500;
 const t0 = 0; // measured from the start of navigation, so the cap is real
-let target = 0, shown = 0, done = false;
-const parts = { fonts: 0.3, hero: 0.5, code: 0.2 };
+let target = 0, shown = 0, done = false, filmProgress = 0, film = null, filmGiveUp = false;
+const parts = wantFilm ? { fonts: 0.15, hero: 0.65, code: 0.2 } : { fonts: 0.3, hero: 0.5, code: 0.2 };
 const tick = (k) => { target += parts[k]; parts[k] = 0; };
 document.fonts.ready.then(() => tick('fonts'));
 const heroDone = () => tick('hero');
-if (heroImg.complete && heroImg.naturalWidth) heroDone(); else { heroImg.addEventListener('load', heroDone, { once: true }); heroImg.addEventListener('error', heroDone, { once: true }); }
+let filmReady = Promise.resolve(null);
+if (wantFilm) {
+  filmReady = import('./gl/site.js')
+    .then((m) => (m.supported() ? m.prepare((p) => { filmProgress = p; }).then((f) => ({ m, f })) : null))
+    .catch((e) => { console.warn('film layer off:', e && e.message); return null; })
+    .then((r) => { heroDone(); if (r && filmGiveUp) { r.f.stage.canvas.remove(); return null; } return r; });
+} else if (heroImg.complete && heroImg.naturalWidth) heroDone();
+else { heroImg.addEventListener('load', heroDone, { once: true }); heroImg.addEventListener('error', heroDone, { once: true }); }
 let motion = null;
 const motionReady = import('./motion.js').then((m) => { motion = m; tick('code'); return m; });
 
 function finish() {
   if (done) return; done = true;
   pctEl.textContent = '100';
-  loader.classList.add('out');
-  setTimeout(() => loader.classList.add('gone'), 850);
-  motionReady.then((m) => m.start({ reduced, lite }));
+  // if the opening is not ready in time, the visitor gets the version 3 page rather than a wait
+  const settled = Promise.race([filmReady, new Promise((r) => setTimeout(() => r('late'), 0))]);
+  settled.then((r) => {
+    if (r === 'late') { filmGiveUp = true; r = null; }
+    film = r;
+    loader.classList.add('out');
+    setTimeout(() => loader.classList.add('gone'), 850);
+    motionReady.then((m) => {
+      m.start({ reduced, lite, film: !!film });
+      if (film) { film.m.run(film.f); revealHeadline(); }
+    });
+  });
 }
 (function frame(now) {
   if (done) return;
   const elapsed = now - t0;
-  // the counter eases towards the real progress, and is allowed at most 1.5 s in total
-  const goal = elapsed > 1500 ? 1 : Math.min(target, Math.max(0.12, elapsed / 700) * target + 0.0001);
+  // the opening's share of the counter follows the real loading of the film layer
+  const t = wantFilm && parts.hero > 0 ? target + 0.65 * Math.min(1, filmProgress * 5) * 0.98 : target;
+  // the counter eases towards the real progress, and is allowed at most CAP ms in total
+  const goal = elapsed > CAP ? 1 : Math.min(t, Math.max(0.12, elapsed / 700) * t + 0.0001);
   shown += (goal - shown) * 0.18;
   pctEl.textContent = String(Math.round(shown * 100));
-  if ((target >= 0.999 && shown > 0.985 && elapsed > 600) || elapsed > 1500) return finish();
+  if ((target >= 0.999 && shown > 0.985 && elapsed > 600) || elapsed > CAP) return finish();
   requestAnimationFrame(frame);
 })(t0);
+
+/* the headline of the opening rises line by line from behind its own edge (a real mask) */
+function revealHeadline() {
+  const h = document.querySelector('.hero h1');
+  if (!h || h.dataset.split) return;
+  h.dataset.split = '1';
+  const lines = h.innerHTML.split(/<br\s*\/?>/i);
+  h.innerHTML = lines.map((l, i) => `<span class="ln"><span style="transition-delay:${0.12 + i * 0.09}s">${l}</span></span>`).join('');
+  requestAnimationFrame(() => requestAnimationFrame(() => h.classList.add('in')));
+}
 
 /* ---------- header: hides going down, returns going up, follows the section colour ---------- */
 const bar = document.querySelector('[data-bar]');
