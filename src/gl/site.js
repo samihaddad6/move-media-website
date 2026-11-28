@@ -183,7 +183,7 @@ export function run(film, { lenisRaf } = {}) {
       const p2 = seg(k, 0.52, 1);
       roof.screen.power = 1; roof.screen.wipe = 2;
       Object.assign(roof.cam, { at: film.faceAt, to: [0.5, 0.42], toK: inout(p2), pivot: 0, x: 0, y: 0, dolly: 0.04 + 0.12 * inout(p2),
-        zoom: 1.15 + (portrait ? 0.25 : 1.0) * inout(p2), focus: 0.44, aperture: 7, maxR: 30 });
+        zoom: 1.15 + (portrait ? 0.25 : 1.0) * inout(p2), focus: 0.44, aperture: 0, maxR: 30 });
       const c2 = seg(k, 0.6, 0.68) * (1 - seg(k, 0.92, 0.99));
       setOpacity(t1, 0); setOpacity(t2, c2, (1 - c2) * 10);
       if (y <= T1) return { a: roof, mix: 0, mode: 0 };
@@ -193,7 +193,7 @@ export function run(film, { lenisRaf } = {}) {
     if (y < W0) {
       const a = seg(y, A0, A1), q = seg(a, 0, 0.28);
       roof.screen.power = 1;
-      Object.assign(roof.cam, { at: film.faceAt, to: [0.5, 0.42], toK: 1, dolly: 0.16, zoom: 1.15 + (portrait ? 0.25 : 1.0), focus: keys(q, [[0, 0.44], [0.5, 1.0]]), aperture: keys(q, [[0, 7], [0.4, 46]]), maxR: 30 });
+      Object.assign(roof.cam, { at: film.faceAt, to: [0.5, 0.42], toK: 1, dolly: 0.16, zoom: 1.15 + (portrait ? 0.25 : 1.0), focus: keys(q, [[0, 0.44], [0.5, 1.0]]), aperture: keys(q, [[0, 0], [0.4, 46]]), maxR: 30 });
       coast.cam.zoom = 1.07 - 0.05 * a; coast.cam.flat = keys(q, [[0.45, 26], [1, 0]]);
       const ah = seg(a, 0.3, 0.42) * (1 - seg(a, 0.9, 1));
       setOpacity(aboutHead, ah, (1 - ah) * 14);
@@ -202,7 +202,7 @@ export function run(film, { lenisRaf } = {}) {
         const u = seg(y, A1, W0);
         coast.cam.flat = keys(u, [[0, 0], [0.5, 26]]);
         roof.screen.power = 0; roof.screen.wipe = 0;
-        Object.assign(roof.cam, { at: film.faceAt, to: [0.5, 0.45], toK: 1, dolly: 0.06, zoom: portrait ? 1.25 : 1.7, focus: keys(u, [[0.5, 0.0], [1, 0.44]]), aperture: keys(u, [[0.5, 46], [1, 7]]), maxR: 30 });
+        Object.assign(roof.cam, { at: film.faceAt, to: [0.5, 0.45], toK: 1, dolly: 0.06, zoom: portrait ? 1.25 : 1.7, focus: keys(u, [[0.5, 0.0], [1, 0.44]]), aperture: keys(u, [[0.5, 46], [1, 0]]), maxR: 30 });
         return { a: coast, b: roof, mix: smooth(seg(u, 0.4, 0.6)), mode: 0 };
       }
       if (a < 0.28) return { a: roof, b: coast, mix: smooth(seg(q, 0.4, 0.6)), mode: 0 };
@@ -213,7 +213,7 @@ export function run(film, { lenisRaf } = {}) {
     if (y < F0) {
       const w = seg(y, W0, W1);
       if (y > geo.how.top + geo.how.h) return { ...R, on: false };   // the next sections cover the canvas
-      const base = { at: film.faceAt, to: [0.5, 0.45], toK: 1, pivot: 0, x: 0, y: 0, focus: 0.44, aperture: 7, maxR: 30 };
+      const base = { at: film.faceAt, to: [0.5, 0.45], toK: 1, pivot: 0, x: 0, y: 0, focus: 0.44, aperture: 0, maxR: 30 };
       if (w < 0.5) {
         // step 1: the advertisement arrives, the face lights row by row; step 2: the loop runs on its clock
         roof.screen.power = 1; roof.screen.wipe = inout(seg(w, 0.03, 0.18));
@@ -226,7 +226,7 @@ export function run(film, { lenisRaf } = {}) {
         roof.screen.power = 1; roof.screen.wipe = 2;
         const zin = inout(seg(w, 0.5, 0.62));
         Object.assign(roof.cam, base, { at: film.symbolAt, toK: 1, to: [0.5, 0.5], dolly: 0.09, zoom: (portrait ? 1.35 : 1.82) + (portrait ? 2.4 : 3.0) * zin,
-          aperture: lerp(7, 60, seg(w, 0.55, 0.62)), maxR: lerp(30, 44, seg(w, 0.55, 0.62)), focus: lerp(0.44, 0.0, seg(w, 0.55, 0.62)) });
+          aperture: lerp(0, 60, seg(w, 0.55, 0.62)), maxR: lerp(30, 44, seg(w, 0.55, 0.62)), focus: lerp(0.44, 0.0, seg(w, 0.55, 0.62)) });
         return { a: roof, mix: 0, mode: 0 };
       }
       // ...and the same disc is a light in the city at night: the camera pulls back and the lens finds the city

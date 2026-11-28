@@ -14,14 +14,15 @@ async def main():
     srv = subprocess.Popen(['python3', '-m', 'http.server', '8771', '-d', DIST], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
     try:
         async with async_playwright() as p:
-            b = await p.chromium.launch(executable_path='/usr/bin/google-chrome')
+            b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
             ctx = await b.new_context(viewport={'width': W, 'height': H}, is_mobile=MOB, has_touch=MOB, device_scale_factor=2 if MOB else 1)
             await ctx.grant_permissions(['clipboard-read', 'clipboard-write'], origin='http://localhost:8771')
             pg = await ctx.new_page()
             errs = []
             pg.on('pageerror', lambda e: errs.append(str(e)))
             pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
-            await pg.goto('http://localhost:8771/'); await pg.wait_for_timeout(2500)
+            await pg.goto('http://localhost:8771/'); await pg.wait_for_timeout(6000)
+            ok('the film layer runs (version 4)', await pg.evaluate("document.documentElement.classList.contains('gl')"))
 
             hit = await pg.evaluate("()=>{const e=document.elementFromPoint(innerWidth/2,innerHeight/2);return {inMenu:!!e.closest('#menu'),tag:e.tagName,cls:e.className}}")
             ok('closed menu does not cover the page', not hit['inMenu'], str(hit))
@@ -97,17 +98,20 @@ async def main():
             ok('a blocked clipboard shows a failure message', 'not available' in (await pg.evaluate("()=>document.querySelector('.status').textContent")))
 
             # keyboard order from the top
-            await pg.goto('http://localhost:8771/'); await pg.wait_for_timeout(2500)
+            await pg.goto('http://localhost:8771/'); await pg.wait_for_timeout(6000)
+            ok('the film layer runs (version 4)', await pg.evaluate("document.documentElement.classList.contains('gl')"))
             order = []
-            for _ in range(4):
+            for _ in range(5):
                 await pg.keyboard.press('Tab')
                 order.append(await pg.evaluate("()=>{const a=document.activeElement;return (a.className||a.tagName)+':'+(a.textContent||'').trim().slice(0,14)}"))
-            ok('Tab order: skip link, logo, Menu, Contact', 'skip' in order[0] and 'bar-logo' in order[1] and 'menu-btn' in order[2] and 'Contact' in order[3], ' | '.join(order))
+            ok('Tab order: skip link, logo, Sound, Menu, Contact', 'skip' in order[0] and 'bar-logo' in order[1] and 'sound-btn' in order[2] and 'menu-btn' in order[3] and 'Contact' in order[4], ' | '.join(order))
             await pg.keyboard.press('Tab')
             ok('the next stop is the first line of Who it is for, which opens on focus', await pg.evaluate("()=>document.activeElement.classList.contains('who-row') && document.activeElement.classList.contains('is-open')"))
             await pg.keyboard.press('Shift+Tab')
             ring = await pg.evaluate("()=>getComputedStyle(document.activeElement).outlineStyle")
             ok('focus outline is visible', ring != 'none', ring)
+            # the sound switch: off by default, nothing plays until it is pressed
+            ok('sound is off by default', await pg.evaluate("document.querySelector('[data-sound]').getAttribute('aria-pressed')") == 'false')
             ok('no script errors', not errs, str(errs[:3]))
             await b.close()
     finally:
