@@ -162,12 +162,16 @@ void main(){
   float coc0 = uFlat > 0.0 ? uFlat : min(abs(c0.a - uFocus) * uAperture, uMaxR);
   float R = uFlat > 0.0 ? uFlat : uMaxR;
   if (R < 0.6) { o = vec4(c0.rgb, 1.0); return; }
-  vec3 acc = lin(c0.rgb) * 0.5; float wsum = 0.5;
+
   const float GA = 2.39996323;
-  float N = R > 12.0 ? 30.0 : 18.0;
+  float N = R > 24.0 ? 40.0 : R > 12.0 ? 28.0 : 18.0;
   // each tap reads a pre-blurred level as wide as the gap between taps, so circles are smooth, never dotted
-  float lod = max(0.0, log2(R * sqrt(3.1416 / N)) + 0.25);
-  for (float i = 1.0; i <= 30.0; i++) {
+  float lod = max(0.0, log2(R * sqrt(3.1416 / N)) + 0.55);
+  // the centre is read from the same softened level, or every light would keep a sharp point in its circle
+  float cw = clamp(1.0 - coc0 / 3.0, 0.0, 1.0);
+  vec3 cc = mix(lin(textureLod(uSrc, vUv, min(lod, log2(max(coc0, 1.0)))).rgb), lin(c0.rgb), cw);
+  vec3 acc = cc * 0.5; float wsum = 0.5;
+  for (float i = 1.0; i <= 40.0; i++) {
     if (i > N) break;
     float r = sqrt((i - 0.5) / N) * R;
     float a = i * GA;
