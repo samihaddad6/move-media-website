@@ -246,7 +246,7 @@ export function run(film, { lenisRaf } = {}) {
     return R;
   }
 
-  let t0 = null, lastKey = '', slow = 0, last = 0;
+  let t0 = null, lastKey = '', slow = 0, fast = 0, last = 0, base = 16.7;
   function render(y, t) {
     const r = direct(y, t);
     if (r.on === false) return;
@@ -284,12 +284,16 @@ export function run(film, { lenisRaf } = {}) {
     const vid = film.video && !film.video.paused ? Math.floor(film.video.currentTime * 30) : -1;
     const key = `${y}|${t < 16.5 ? Math.round(t * 60) : 'r'}|${clock.index}|${Math.round(clock.k * 8)}|${vid}|${film.ready}|${film.sharpened}|${innerWidth}x${innerHeight}`;
     const dt = now - last; last = now;
-    if (key === lastKey) return;
+    if (key === lastKey) { if (dt > 4 && dt < 200) base += (dt - base) * 0.05; return; }   // the display's own pace, measured on idle frames
     lastKey = key;
-    // if frames run long for a while, draw fewer pixels; the change is too small to see
-    if (dt > 22 && dt < 120) slow++; else slow = Math.max(0, slow - 1);
-    if (slow > 45 && stage.quality > 0.62) { stage.quality -= 0.08; slow = 0; }
+    // only when our own frames run clearly longer than the display's pace (not when the browser slows a
+    // hidden page down) does the canvas draw fewer pixels, in small steps, and never below 0.8
+    if (dt > base * 1.45 + 3 && dt < 200) { slow++; fast = 0; } else { slow = Math.max(0, slow - 1); fast++; }
+    if (slow > 50 && stage.quality > 0.8) { stage.quality = Math.max(0.8, stage.quality - 0.05); slow = 0; }
+    if (fast > 600 && stage.quality < 1) { stage.quality = Math.min(1, stage.quality + 0.05); fast = 0; }
     render(y, t);
   }
+  window.__mmCost = (y, t = 20) => { const a = performance.now(); render(y, t); const px = new Uint8Array(4); stage.gl.readPixels(0, 0, 1, 1, stage.gl.RGBA, stage.gl.UNSIGNED_BYTE, px); return +(performance.now() - a).toFixed(2); };
+  window.__mmGeo = () => geo;
   gsap.ticker.add(loop);
 }
