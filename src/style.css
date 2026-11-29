@@ -450,3 +450,5 @@ video.film-src { position: fixed; inset: 0; width: 100%; height: 100%; object-fi
   .gl .about-head { padding-bottom: 112px; }
   .hero-text { bottom: 104px; }
 }
+/* on narrower windows the text runs past the middle: keep it clear of the scroll cue */
+@media (max-width: 1280px) { .how-copy { bottom: 104px; } .gl .about-head { padding-bottom: 112px; } }
