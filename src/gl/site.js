@@ -37,6 +37,7 @@ const MEDIA = {
   'side-depth.png': new URL('../media4/side-depth.png', import.meta.url).href,
   'side-geo.json': new URL('../media4/side-geo.json', import.meta.url).href,
   'coast-highway-1080.mp4': new URL('../media4/coast-highway-1080.mp4', import.meta.url).href,
+  'coast-highway-720.mp4': new URL('../media4/coast-highway-720.mp4', import.meta.url).href,
   'coast-poster.jpg': new URL('../media4/coast-poster.jpg', import.meta.url).href,
   'logo-h-dark.svg': new URL('../media4/logo-h-dark.svg', import.meta.url).href,
   'symbol-orange.svg': new URL('../media4/symbol-orange.svg', import.meta.url).href,
@@ -103,8 +104,14 @@ export async function prepare(onProgress) {
     const video = document.createElement('video');
     Object.assign(video, { muted: true, loop: true, playsInline: true, preload: 'auto' });
     video.setAttribute('muted', ''); video.setAttribute('playsinline', ''); video.setAttribute('aria-hidden', 'true');
-    video.className = 'film-src'; video.src = url('coast-highway-1080.mp4');
-    document.body.append(video);
+    // phones and slow connections get the lighter copy of the clip; both start playing before they finish loading
+    const nc = navigator.connection, light = innerWidth < 900 || nc?.saveData || /(^|-)2g|3g/.test(nc?.effectiveType || '');
+    video.className = 'film-src'; video.src = url(light ? 'coast-highway-720.mp4' : 'coast-highway-1080.mp4');
+    document.body.append(video); video.load();
+    // a browser may refuse to start a video by itself (power saving, strict settings): try again at the visitor's first touch, click or key
+    const retry = () => { if (film.wantVideo && video.paused) video.play().catch(() => {}); };
+    ['pointerdown', 'touchstart', 'keydown', 'wheel'].forEach((e) => addEventListener(e, retry, { passive: true }));
+    window.__mmVideo = () => ({ src: video.currentSrc.split('/').pop(), ready: video.readyState, paused: video.paused, time: +video.currentTime.toFixed(2), buffered: video.buffered.length ? +video.buffered.end(0).toFixed(1) : 0, error: video.error?.code ?? null });
     film.video = video;
     film.shots.coast = new FilmShot(stage, { video, poster, name: 'coast', focal: [0.5, 0.5] });
     film.ready = true;
@@ -271,7 +278,8 @@ export function run(film, { lenisRaf } = {}) {
     if (film.video && !capture) {
       const near = y > geo.taxi.top + geo.taxi.h - geo.vh * 2.5 && y < geo.how.top + geo.vh * 0.5;
       const on = near || r.a === film.shots.coast || (r.b === film.shots.coast && r.mix > 0);
-      if (on && film.video.paused) film.video.play().catch(() => {});
+      film.wantVideo = on;
+      if (on && film.video.paused && !film.video.seeking) film.video.play().catch(() => {});
       if (!on && !film.video.paused) film.video.pause();
     }
   }

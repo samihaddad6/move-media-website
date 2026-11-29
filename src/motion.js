@@ -88,7 +88,12 @@ export function start({ reduced, film = false }) {
     });
     tl.fromTo('.constellation .display', { scale: 1 }, { scale: 1.06, ease: 'none', duration: 1 }, 0);
     const kv = $('.k-film video');
-    if (kv) new IntersectionObserver(([e]) => { if (e.isIntersecting) kv.play().catch(() => {}); else kv.pause(); }, { rootMargin: '20% 0px' }).observe(kv);
+    if (kv) {
+      let seen = false;
+      new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) kv.play().catch(() => {}); else kv.pause(); }, { rootMargin: '20% 0px' }).observe(kv);
+      const retry = () => { if (seen && kv.paused) kv.play().catch(() => {}); };
+      ['pointerdown', 'touchstart', 'keydown', 'wheel'].forEach((e) => addEventListener(e, retry, { passive: true }));
+    }
   }
 
   setupWho();
