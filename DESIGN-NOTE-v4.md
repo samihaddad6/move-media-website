@@ -47,8 +47,8 @@ Sami chose direction A, the slider, with moments of C. The build:
 - Into the taxi chapter: A's focus pull (the city melts into out-of-focus light).
 - Taxi chapter: C's wide shot beside the moving taxi, the screen lighting up, then a cut on the movement to the roof and A's slow push-in to the screen.
 - About: a focus pull to the coast road by day (real footage), with the statement.
-- How it works (version 2 system, four equal steps): the face lights row by row; the loop runs on the 10-second clock with a rolling counter; C's match cut, where the orange symbol on the screen becomes a light in the city at night; that light travels its route while the camera slides beside it.
-- Bookend: the opening picture returns, the camera comes back to rest and the lens lets the city go softly out of focus behind the footer.
+- How it works (version 2 system, four equal steps): the face lights row by row; the loop runs on the 10-second clock with a rolling counter; C's match cut, where the orange symbol on the screen becomes a light in the city at night; that light travels its route as a clear warm line of screen light while the camera slides beside it (made more visible on 29 November at Sami's request).
+- Bookend: the opening picture returns and the camera comes back to rest. The skyline stays sharp to the end (the earlier soft focus was removed on 29 November at Sami's request).
 - Close-ups, Why taxi tops, Coverage, Who it is for and Contact keep their approved version 3 structure; their headings now reveal line by line.
 - Sound: an optional, very quiet bed of Beirut at night (crickets in a pine forest with a distant street, both Creative Commons 0), off until the visitor turns it on.
 
