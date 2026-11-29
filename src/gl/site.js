@@ -250,13 +250,12 @@ export function run(film, { lenisRaf } = {}) {
       city.route = { pts: routePts, p: seg(w, 0.77, 0.97), k: seg(w, 0.75, 0.78) };
       return { a: city, mix: 0, mode: 0 };
     }
-    // 5. the bookend: the opening picture returns; the camera comes back to rest, and the lens lets
-    //    the city go softly out of focus behind the footer
+    // 5. the bookend: the opening picture returns and the camera comes back to rest, in full focus
     city.route = null;
     if (y < F0) return { ...R, on: false };
     const f = seg(y, F0, geo.foot.top + geo.foot.h - vh);
     Object.assign(city.cam, cityCam, { dolly: 0.1 * (1 - inout(f)), zoom: 1.0 + 0.1 * (1 - inout(f)),
-      focus: lerp(0.05, 0.62, inout(seg(f, 0.55, 1))), aperture: 30 * seg(f, 0.5, 0.7), maxR: 22 });
+      aperture: 0 });   // the skyline stays sharp to the very end
     return R;
   }
 

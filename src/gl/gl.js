@@ -93,21 +93,27 @@ vec3 route(vec2 uv, vec3 col){
   vec2 P = uv * uImg;
   float total = 0.0;
   for (int i = 0; i < 7; i++) { if (float(i) >= uRouteN - 1.0) break; total += length((uRoute[i + 1] - uRoute[i]) * uImg); }
-  float want = total * uRouteP, run = 0.0, d = 1e9; vec2 head = uRoute[0] * uImg;
+  float want = total * uRouteP, run = 0.0, d = 1e9, s = 0.0; vec2 head = uRoute[0] * uImg;
   for (int i = 0; i < 7; i++) {
     if (float(i) >= uRouteN - 1.0) break;
     vec2 a = uRoute[i] * uImg, b = uRoute[i + 1] * uImg; float L = length(b - a);
     if (run >= want) break;
     float lim = clamp((want - run) / max(L, 1e-4), 0.0, 1.0);
     vec2 ab = b - a; float h = clamp(dot(P - a, ab) / max(dot(ab, ab), 1e-4), 0.0, lim);
-    d = min(d, length(P - a - ab * h));
+    float dd = length(P - a - ab * h);
+    if (dd < d) { d = dd; s = run + L * h; }
     head = a + ab * lim; run += L;
   }
+  // the trail is the light of a lit screen: a warm orange line a few pixels wide, brightest near the taxi
   float dpx = d * pxPerImg;
-  float line = (1.0 - smoothstep(0.5, 1.5, dpx)) * 0.42 * uRouteK;
-  vec3 c = mix(col, vec3(1.0), line);
+  float trail = mix(0.6, 1.0, smoothstep(want - total * 0.4, want, s));
+  float core = (1.0 - smoothstep(1.6, 3.2, dpx)) * trail * uRouteK;
+  float edge = exp(-dpx * dpx / 90.0) * 0.22 * trail * uRouteK;
+  vec3 warm = vec3(1.0, 0.52, 0.22);
+  vec3 c = mix(col, warm, edge);
+  c = mix(c, mix(warm, vec3(1.0, 0.86, 0.72), 0.35), core * 0.95);
   float r = length(P - head) * pxPerImg;
-  vec3 L = lin(c) + lin(vec3(1.0, 0.76, 0.64)) * (exp(-r * r / 6.0) * 1.6 + exp(-r * r / 60.0) * 0.12) * uRouteK;
+  vec3 L = lin(c) + lin(vec3(1.0, 0.76, 0.6)) * (exp(-r * r / 24.0) * 2.2 + exp(-r * r / 320.0) * 0.22) * uRouteK;
   return srgb(L);
 }
 vec2 cover(vec2 s){
