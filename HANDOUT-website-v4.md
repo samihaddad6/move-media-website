@@ -1,30 +1,31 @@
 # Move Media website: handout for a new chat
 
-*Written on 3 December 2026 at the end of the version 4 build chat. Read all of this before changing anything on the website.*
+*Written on 3 December 2026 at the end of the version 4 build chat, and updated the same day after Sami's decisions on the open items were applied (sections 2, 5 and 6). Read all of this before changing anything on the website.*
 
 ## 1. What this is
 
 This is the website of Move Media, a Lebanese advertising company that puts double-sided digital LED screens on the roofs of taxis. The site only presents the company and explains how to contact it. It carries no prices, bundles, discounts or payment. The owner is Sami Haddad, who decides everything about the site.
 
-Version 4 is the current version and the one Sami treats as the main website. It is a film-studio-style page: one WebGL camera moves through real Lebanese photographs and footage as the visitor scrolls.
+Version 4 is the current version and, since 3 December 2026, the main website at https://move-media.onrender.com. It is a film-studio-style page: one WebGL camera moves through real Lebanese photographs and footage as the visitor scrolls.
 
 ## 2. Where everything is
 
 | What | Where |
 |---|---|
 | Code | GitHub repository `samihaddad6/move-media-website`. Clone it with `git clone https://github.com/samihaddad6/move-media-website` (attach it to the session first with add_repo, push access). |
-| Version 4 | Branch `v4`. All work happens here. |
+| Version 4 | Branch `v4`. All work happens here. After each round, also bring `main` up to date with `v4` (see Publish in section 8). |
+| Main | Branch `main`. It holds version 4 since 3 December 2026 (merge commit c30f22b, approved in writing by Sami). |
 | Version 3 (frozen) | Branches `v3` and `v3-final` (commit fc7442d). Never commit to either one. |
-| Version 2 | Branch `main`. **Do not merge v4 into main until Sami says so in writing.** He has called v4 "the main version", but he has not given that written go-ahead. |
+| Version 2 (frozen) | Branch `v2-final` (commit 61d4ac0), the last state of version 2, saved before the merge. Never commit to it. |
+| Main site | https://move-media.onrender.com (Render static site `move-media`, id `srv-dc1pfvl9fdbs73bggfcg`, branch main). Shows version 4. |
 | Live version 4 | https://move-media-v4.onrender.com (Render static site `move-media-v4`, id `srv-dc5cevff3r2c73ec6hp0`, branch v4) |
 | Live version 3 | https://move-media-v3.onrender.com (`srv-dc3jnld9el5s738n26a0`, branch v3). Never touch it. |
-| Live version 2 | https://move-media.onrender.com (`srv-dc1pfvl9fdbs73bggfcg`, branch main) |
-| Render workspace | `tea-dbb82gu1egvs73dlo1v0`. Pass it as `workspaceId` on every Render tool call, or the call fails with "no workspace selected". |
+| Render workspace | `tea-dbb82gu1egvs73dlo1v0`. Pass it as `workspaceId` on every Render tool call, or the call fails with "no workspace selected". All three sites build with `npm ci && npm run build` and publish `dist`. |
 | Sami's laptop copy | `/Users/samihaddad/Downloads/Move-Media-logo-kit/Claude outputs/Move-Media-website-v4` (version 3 sits next to it in `Move-Media-website-v3`, never changed). The `concept-round` folder there holds the concept videos and is not in git. |
 | Brand kit | `/Users/samihaddad/Downloads/Move-Media-logo-kit` (master SVGs, usage guide) |
 | Project docs | `claude/website-v4-prompt.md` (the full original brief), `claude/website-v4-design-note.md` (design decisions), and the older v2 and v3 notes and prompts |
 
-**Going back to version 3** has to stay possible in one step. If Sami writes "go back to version 3", point `move-media-v4` on Render to the branch `v3-final`, deploy, and confirm. The README in the repository explains the same steps for him.
+**Going back to version 3** has to stay possible in one step. If Sami writes "go back to version 3", point `move-media-v4` and the main site `move-media` on Render to the branch `v3-final`, deploy, and confirm. **Going back to version 2** on the main site works the same way with the branch `v2-final`. The README in the repository explains the same steps for him.
 
 ## 3. Rules Sami has set (do not break them)
 
@@ -34,6 +35,7 @@ Version 4 is the current version and the one Sami treats as the main website. It
 - Write all copy in English, with no em dashes anywhere.
 - Keep the version 3 story, the order of the sections and the copy unless Sami asks for a change.
 - Add no descriptive captions under pictures.
+- Name no regions as the coverage, and show no launch date (see section 6).
 
 **Pictures**
 - Use only images of Lebanon, with no imagery that is obviously somewhere else.
@@ -49,14 +51,14 @@ Version 4 is the current version and the one Sami treats as the main website. It
 
 **Process**
 - Never change the v3 folder, the v3 branches, the v3 site or `Move-Media-website-v3.html`.
-- Never merge into main without Sami's written approval.
+- Never change the `v2-final` branch.
 
 ## 4. How Sami likes to work
 
 - Write formally and in plain words, with proper sentences and no jargon. Never use em dashes.
 - When he must decide or do something technical, explain in simple words what it is, why it is needed and whether it is optional, with simple steps.
 - When he asks how best to do something, answer the question rather than starting to build. Examples he gives are illustrations, not literal requests.
-- He reviews on a MacBook Air (Apple M2). Whether his usual browser is Safari or Chrome has not been confirmed. Check every change in his laptop's built-in browser before telling him it is done.
+- He reviews on a MacBook Air (Apple M2) and **his usual browser is Chrome** (confirmed 3 December 2026). Check every change in his laptop's browser before telling him it is done.
 - After each round, tell him briefly what changed, point by point, and give him the link.
 
 ## 5. What he has approved or rejected (so nothing gets undone)
@@ -73,16 +75,15 @@ Version 4 is the current version and the one Sami treats as the main website. It
 | 29 Nov | The "Scroll down" cue should stay until the end | It stays fixed at the bottom middle, adapts its colour to light sections, hides at the very end and while the menu is open, and returns on scrolling up. |
 | 29 Nov | The route line in step 4 was hard to see | It is now a warm orange line a few pixels wide, brightest near the moving light. |
 | 29 Nov | Did not want the closing skyline blurred | The bookend has no lens blur. **Keep the ending sharp.** |
+| 3 Dec | Open items decided (section 6) | Coverage reads "The fleet moves through Lebanon's busiest roads."; the figures read "Up to 300 / taxis in the launch fleet" and "Launching soon", with no placeholder marks. The figures sit higher (`.coverage .figures { bottom: clamp(116px, 15vh, 140px) }`) so they stay clear of the scroll cue. Version 4 merged into main; version 2 saved on `v2-final`. |
 
-## 6. Open items the site does not yet reflect
+## 6. Open items: Sami's decisions (3 December 2026)
 
-These come from later decisions about the company. Ask Sami before changing them.
-
-1. **Coverage names regions.** The text reads "At launch, the fleet covers Beirut, Matn and Keserwan." Since December, Sami may go beyond those regions and does not want them named as the coverage. He has not yet decided whether to offer area-based advertising.
-2. **Launch date.** Coverage shows "January 2027 launch date, Placeholder, to be confirmed". Sami has said there is no launch date now (30 Nov) and none should be presented.
-3. **Fleet size.** "Up to 300 taxis in the launch fleet" is marked as a placeholder. The plan is 200 to 300 screens, leaning towards 300.
-4. **Contact details are placeholders**: email, phone or WhatsApp, and Instagram, in the menu, Contact, the footer, and `EMAIL` in `src/main.js` (currently `contact@example.com`, which the contact form uses).
-5. **Merging v4 into main** waits for Sami's written approval.
+1. **Coverage text.** Applied. The text reads "The fleet moves through Lebanon's busiest roads." Name no regions anywhere on the site as the coverage. Area-based advertising is still undecided, so do not mention it.
+2. **Launch date.** Applied. The figure reads "Launching soon". Show no date anywhere until Sami gives one.
+3. **Fleet size.** Applied. "Up to 300 taxis in the launch fleet", with the placeholder mark removed. Sami will give the final number later (the plan is 200 to 300); change it only then.
+4. **Contact details.** Still placeholders, by Sami's choice: email, phone or WhatsApp, and Instagram in the menu, Contact and the footer, and `EMAIL` in `src/main.js` (currently `contact@example.com`, which the contact form uses). Replace them only when Sami gives the real details.
+5. **Merge v4 into main.** Done on 3 December 2026 with Sami's written approval (merge commit c30f22b, main site deployed and checked).
 
 ## 7. How the site is built
 
@@ -109,6 +110,7 @@ These come from later decisions about the company. Ask Sami before changing them
 | `src/img/` | Version 3 pictures (AVIF and WebP), used by the opaque sections and the fallback. |
 | `CREDITS.md` | The source and licence of every picture, clip and sound. Add to it for any new media. |
 | `DESIGN-NOTE-v4.md` | Design decisions. It is mirrored in the project as `claude/website-v4-design-note.md`; keep both the same. |
+| `HANDOUT-website-v4.md` | This handout. It is mirrored in the project as `claude/website-v4-handout.md`; keep both the same. |
 
 **Debug hooks in the browser console**
 - `window.__mmCost(y)`: real GPU cost of a frame at scroll position y, in milliseconds.
@@ -122,23 +124,25 @@ These come from later decisions about the company. Ask Sami before changing them
 **Build and test**
 - `npm ci`, then `npx vite build`.
 - Run `python3 tools/test_clicks.py` (desktop) and `python3 tools/test_clicks.py m` (phone). There are 34 checks, and all must pass. They use Google Chrome with SwiftShader WebGL.
-- The still-capture scripts used during the build lived outside the repository and are gone in a new session. To capture stills, write a short Playwright script: open the page, scroll to a fraction of a section, wait, then take a screenshot.
+- To capture stills, write a short Playwright script: open the page in `npx vite preview`, scroll with mouse wheel steps (not a single `scrollTo`, which the scroll scenes may not follow), wait, then take a screenshot. Select the Coverage picture with `.coverage [data-grow]`: the first `[data-grow]` on the page belongs to About and is hidden in film mode.
 - For local previews with video, use `npx vite preview`. Python's `http.server` does not support range requests, so videos stall on it.
 
 **Publish**
 1. Commit on `v4`.
 2. Push with `git -c push.negotiate=true push origin v4`. Pushing tags is refused (403), so use branches.
-3. Trigger the deploy yourself with `mcp__Render__trigger_deploy` (service `srv-dc5cevff3r2c73ec6hp0`, workspace `tea-dbb82gu1egvs73dlo1v0`). Automatic deploys have not fired reliably.
-4. Wait until `get_deploy` reports `live`, usually in under a minute.
-5. Note that the cloud workspace cannot open onrender.com, so check the live site in the laptop's browser.
+3. Bring `main` up to date: since main already contains the v4 history, `git checkout main && git merge v4` (or push `v4` to `main` when main has nothing of its own) and push main the same way.
+4. Trigger both deploys yourself with `mcp__Render__trigger_deploy`: `srv-dc5cevff3r2c73ec6hp0` (v4) and `srv-dc1pfvl9fdbs73bggfcg` (main), workspace `tea-dbb82gu1egvs73dlo1v0`. Automatic deploys have not fired reliably.
+5. Wait until `get_deploy` reports `live`, usually in under a minute.
+6. Note that the cloud workspace cannot open onrender.com, so check the live site in the laptop's browser.
 
 **Check on Sami's laptop**
-- Use the built-in browser (`mcp__remote-devices__Claude_Browser__*`).
-- When the browser pane is hidden, the page is throttled to about 30 frames a second. Use `__mmCost` for real timings instead of watching the frame rate.
+- Use the built-in browser (`mcp__remote-devices__Claude_Browser__*`). It runs on Chrome's engine, like Sami's own browser.
+- When the browser pane is hidden, the page is throttled, the scroll scenes stop updating, and the film layer may not start in time (the page then shows the version 3 fallback). In that state, check text and structure with JavaScript or `get_page_text`, and do layout checks locally with Playwright and Chrome; ask Sami to show the pane (Cmd+Shift+B) when a visual check on his machine matters. Use `__mmCost` for real timings.
 - The laptop sometimes goes offline. If it does, say so and continue with what does not need it.
 
 **Copy changes to the laptop folder**
 - `device_commit_files` with `force: true` overwrites existing files. Each staged file must be 25 MB or less, so split large archives into parts of about 20 MB.
+- Before overwriting, compare the laptop file's checksum with the previous commit, so that no edit of Sami's is lost.
 - Deleting is not allowed by default. Put transfer files in a `_to_delete` subfolder and tell Sami he can remove it.
 - Before running `tar --overwrite`, run `chmod -R u+w src public`, because some files there are read-only.
 - The connected folders may change between sessions. Check `get_device_info` first.
@@ -147,7 +151,7 @@ These come from later decisions about the company. Ask Sami before changing them
 - Never bind a texture that is also the render target (WebGL feedback loop). The LED sampler always gets a safe texture.
 - Regenerate mips whenever the depth-of-field radius is above 4.
 - Headline line masks need `padding: 0.16em` so descenders are not cut.
-- Keep bottom text clear of the scroll cue: text on narrower windows (1280px and below) and phones sits higher.
+- Keep bottom text clear of the scroll cue (fixed 28px from the bottom, about 70px tall): text on narrower windows (1280px and below) and phones sits higher, and the Coverage figures sit at least 116px from the bottom.
 - Videos must be encoded with `-movflags +faststart`, so the browser can start playing before the whole file arrives.
 
 **Commits** end with the attribution lines the session gives.
