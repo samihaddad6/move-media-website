@@ -252,12 +252,14 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .who-list { margin-top: clamp(48px, 8vh, 96px); border-top: 1px solid var(--line-d); }
 .who-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) clamp(220px, 26vw, 400px); column-gap: 40px; align-items: center; padding: clamp(16px, 2.6vh, 28px) 0; border-bottom: 1px solid var(--line-d); outline-offset: 6px; }
 .who-name { grid-column: 1; font-weight: 700; font-size: clamp(40px, 6.2vw, 104px); line-height: 0.95; letter-spacing: -0.045em; opacity: 0.3; transition: opacity .4s ease, transform .7s var(--ease); }
-.who-line { grid-column: 1; max-width: 40ch; margin-top: 14px; font-size: 19px; line-height: 1.45; color: var(--mute-d); opacity: 0; transform: translateY(10px); transition: opacity .35s ease, transform .5s var(--ease); }
-.who-pic { position: relative; grid-column: 2; grid-row: 1 / span 2; aspect-ratio: 16 / 10; overflow: hidden; background: #151517; opacity: 0; transform: scale(0.94); transform-origin: 100% 50%; transition: opacity .4s ease, transform .7s var(--ease); }
+.who-line { grid-column: 1; max-width: 40ch; margin-top: 14px; font-size: 19px; line-height: 1.45; color: var(--mute-d);  transition: opacity .35s ease, transform .5s var(--ease); }
+.js .who-line { opacity: 0; transform: translateY(10px); }
+.who-pic { position: relative; grid-column: 2; grid-row: 1 / span 2; aspect-ratio: 16 / 10; overflow: hidden; background: #151517;  transform-origin: 100% 50%; transition: opacity .4s ease, transform .7s var(--ease); }
+.js .who-pic { opacity: 0; transform: scale(0.94); }
 .who-pic > picture { position: absolute; inset: 0; }
 .who-row.is-open .who-name { opacity: 1; transform: translateX(clamp(12px, 1.6vw, 28px)); }
-.who-row.is-open .who-line { opacity: 1; transform: none; }
-.who-row.is-open .who-pic { opacity: 1; transform: none; }
+.js .who-row.is-open .who-line { opacity: 1; transform: none; }
+.js .who-row.is-open .who-pic { opacity: 1; transform: none; }
 .contact-fig img { aspect-ratio: 4 / 5; object-fit: cover; }
 
 /* ---------- contact ---------- */
