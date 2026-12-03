@@ -39,7 +39,7 @@ Version 4 is the current version and, since 3 December 2026, the main website at
 
 **Pictures**
 - Use only images of Lebanon, with no imagery that is obviously somewhere else.
-- No AI-generated city imagery.
+- No AI-generated city imagery, with one exception Sami asked for on 3 December 2026: the taxi on the corniche at night (his own AI image, treated to look less generated). Use no other AI imagery unless he asks.
 - Never use the old Mercedes taxi photograph.
 - The Beirut night photograph may only be cropped from the left, so the port always stays in the frame.
 
@@ -75,6 +75,7 @@ Version 4 is the current version and, since 3 December 2026, the main website at
 | 29 Nov | The "Scroll down" cue should stay until the end | It stays fixed at the bottom middle, adapts its colour to light sections, hides at the very end and while the menu is open, and returns on scrolling up. |
 | 29 Nov | The route line in step 4 was hard to see | It is now a warm orange line a few pixels wide, brightest near the moving light. |
 | 29 Nov | Did not want the closing skyline blurred | The bookend has no lens blur. **Keep the ending sharp.** |
+| 3 Dec | Asked for his taxi-on-the-corniche photo (AI-made) to replace the blurred taxi after the opening and to sit beside the contact form, with Move Media on the screen and a less AI look | Approved the treated picture ("very nice"): enlarged four times, master horizontal logo on black on the screen, old orange glare toned down, background lens blur, darker and calmer colour. It is the side shot (`side-plate-2400.jpg`, new `side-depth.png`, no live screen, `film.sideAt = [0.66, 0.4]`, focal `[0.62, 0.45]` or `[0.73, 0.4]` on phones, gentler push-in on phones), the contact picture (`contact-taxi-*`), and `taxi-wide-*`/`taxi-tall-*` (backup page, menu preview, Who it is for). On wide screens the first taxi caption sits at the lower left over the dark road. The treatment scripts and the 3744 px master are in `Move-Media-logo-kit/v4-sources/taxi-corniche` on his laptop. |
 | 3 Dec | Open items decided (section 6) | Coverage reads "The fleet moves through Lebanon's busiest roads."; the figures read "Up to 300 / taxis in the launch fleet" and "Launching soon", with no placeholder marks. The figures sit higher (`.coverage .figures { bottom: clamp(116px, 15vh, 140px) }`) so they stay clear of the scroll cue. Version 4 merged into main; version 2 saved on `v2-final`. |
 
 ## 6. Open items: Sami's decisions (3 December 2026)
@@ -153,5 +154,7 @@ Version 4 is the current version and, since 3 December 2026, the main website at
 - Headline line masks need `padding: 0.16em` so descenders are not cut.
 - Keep bottom text clear of the scroll cue (fixed 28px from the bottom, about 70px tall): text on narrower windows (1280px and below) and phones sits higher, and the Coverage figures sit at least 116px from the bottom.
 - Videos must be encoded with `-movflags +faststart`, so the browser can start playing before the whole file arrives.
+
+**Design tools assessed on 3 December 2026** (Sami asked whether 21st, Unslop, Hairline, Astryx and Hallmark could make the site more striking): Astryx and 21st supply React component templates and do not fit this hand-built Vite and WebGL site; Hairline draws isometric line figures, a different visual language from the photographic film; Hallmark's audit mostly contradicts approved choices (labels above headings, white text, the v2 system) and its real finding was small (the Who it is for lines now stay visible without JavaScript); Unslop found the copy plain, noting only that "all day" and "across the city" repeat (copy left unchanged by the rule above). None of them was judged able to make the site more striking, so the design was left as it is.
 
 **Commits** end with the attribution lines the session gives.
