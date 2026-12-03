@@ -196,6 +196,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .figures .ph { font-size: 13px; }
 .coverage .grow-pin::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11,11,12,0) 50%, rgba(11,11,12,.62) 100%); pointer-events: none; }
 .coverage .figures { opacity: 0; transition: opacity .9s var(--ease); }
+/* keep the figures clear of the fixed scroll cue (28px from the bottom, about 70px tall) */
+.coverage .figures { bottom: clamp(116px, 15vh, 140px); }
 .coverage .figures.on, .no-motion .coverage .figures { opacity: 1; }
 
 /* ---------- who it is for ---------- */

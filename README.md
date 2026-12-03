@@ -56,7 +56,7 @@ npm run build    # writes dist/, the folder that is published
 
 ## Placeholders to fill in
 
-- Launch fleet "Up to 300" and launch date "January 2027" (Coverage), both marked as placeholders.
+- Launch fleet "Up to 300" (Coverage): shown without a placeholder mark; change it when the final number is known. The launch date reads "Launching soon" until a date is decided.
 - Email address (menu, contact, footer, and `EMAIL` in `src/main.js` for the form).
 - Phone or WhatsApp number, Instagram account.
 
