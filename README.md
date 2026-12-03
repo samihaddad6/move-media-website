@@ -14,15 +14,15 @@ This branch, `v4`, holds version 4: direction A of the concept round (a camera o
 
 Version 3 is saved for good on the branch `v3-final` of this repository. It is the exact last state of version 3 (commit fc7442d) and nothing is ever added to it. The site https://move-media-v3.onrender.com still shows version 3 and is never touched.
 
-To go back, you only need to write to Claude: "go back to version 3". Claude will then point every website that shows version 4 (for example move-media-v4 on Render) to the branch `v3-final`, wait for the new deploy to finish and confirm the result to you.
+To go back, you only need to write to Claude: "go back to version 3". Claude will then point every website that shows version 4 (move-media-v4, and since 3 December 2026 also the main site move-media) to the branch `v3-final`, wait for the new deploy to finish and confirm the result to you.
 
 If you ever want to do it yourself, it takes one minute:
 
-1. Open https://dashboard.render.com and click the site that shows version 4 (for example move-media-v4).
-2. Open Settings, find Branch, and change it from `v4` to `v3-final`. Save.
+1. Open https://dashboard.render.com and click the site that shows version 4 (move-media-v4, or the main site move-media).
+2. Open Settings, find Branch, and change it from `v4` (or `main` for the main site) to `v3-final`. Save.
 3. Render rebuilds the site by itself. After about two minutes it shows version 3 again.
 
-Nothing is lost: version 4 stays on its own branch `v4` and can be shown again the same way.
+Nothing is lost: version 4 stays on its own branch `v4` and can be shown again the same way. Version 2 is saved for good on the branch `v2-final`, and the main site can be pointed back to it in the same way.
 
 On your laptop, version 3 stays in "Claude outputs/Move-Media-website-v3" and version 4 lives in "Claude outputs/Move-Media-website-v4".
 
@@ -62,5 +62,5 @@ npm run build    # writes dist/, the folder that is published
 
 ## Where it is published
 
-- GitHub: `main` holds version 2, `v3` and `v3-final` hold version 3 (frozen), `v4` holds version 4. `v4` is not merged into `main` until Sami says so in writing.
-- Render: `move-media` (main, version 2), `move-media-v3` (v3, version 3) and `move-media-v4` (v4, version 4), each built with `npm ci && npm run build`, publishing `dist`.
+- GitHub: `main` holds version 4 since 3 December 2026 (merged with Sami's written approval), `v4` is where version 4 work happens, `v3` and `v3-final` hold version 3 (frozen), and `v2-final` holds version 2 (commit 61d4ac0, frozen).
+- Render: `move-media` (main, version 4, the main site), `move-media-v3` (v3, version 3) and `move-media-v4` (v4, version 4), each built with `npm ci && npm run build`, publishing `dist`.
