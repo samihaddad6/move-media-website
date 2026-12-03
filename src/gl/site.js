@@ -35,7 +35,6 @@ const MEDIA = {
   'roof-tall-geo.json': new URL('../media4/roof-tall-geo.json', import.meta.url).href,
   'side-plate-2400.jpg': new URL('../media4/side-plate-2400.jpg', import.meta.url).href,
   'side-depth.png': new URL('../media4/side-depth.png', import.meta.url).href,
-  'side-geo.json': new URL('../media4/side-geo.json', import.meta.url).href,
   'coast-highway-1080.mp4': new URL('../media4/coast-highway-1080.mp4', import.meta.url).href,
   'coast-highway-720.mp4': new URL('../media4/coast-highway-720.mp4', import.meta.url).href,
   'coast-poster.jpg': new URL('../media4/coast-poster.jpg', import.meta.url).href,
@@ -84,23 +83,19 @@ export async function prepare(onProgress) {
     step(loadImage(url(portrait ? 'roof-tall-depth.png' : 'roof-depth8.png'))),
     step(loadImage(url('side-plate-2400.jpg'))), step(loadImage(url('side-depth.png'))),
     step(fetch(url(portrait ? 'roof-tall-geo.json' : 'roof-geo.json')).then((r) => r.json())),
-    step(fetch(url('side-geo.json')).then((r) => r.json())),
     loadImage(url('coast-poster.jpg')).catch(() => null),
     step(document.fonts.ready.then(() => makeContent(stage, { logoUrl: url('logo-h-dark.svg'), symbolUrl: url('symbol-orange.svg') }))),
-  ]).then(([rc, rd, sc, sd, rgeo, sgeo, poster, content]) => {
-    const [hx, hy, hw, hh] = sgeo.housing, [px, py, pw, ph] = sgeo.panel;
-    sgeo.face = [[hx, hy], [hx + hw, hy], [hx + hw, hy + hh], [hx, hy + hh]];
-    sgeo.panelInFace = [(px - hx) / hw, (py - hy) / hh, pw / hw, ph / hh];
-    sgeo.reflAxis = 2; sgeo.reflStrength = 0;
+  ]).then(([rc, rd, sc, sd, rgeo, poster, content]) => {
     rgeo.reflEnd = rgeo.reflEnd || 1;
     film.content = content;
     film.shots.roof = new PhotoShot(stage, { color: rc, depth: rd, name: 'roof', focal: [0.5, portrait ? 0.62 : 0.6], screen: { geo: rgeo, power: 0, dots: 0.8, content } });
-    film.shots.side = new PhotoShot(stage, { color: sc, depth: sd, name: 'side', focal: [0.47, 0.42], screen: { geo: sgeo, power: 0, dots: 0.4, content } });
+    // the side shot is the taxi on the corniche at night: its screen already shows the Move Media logo in the photograph
+    film.shots.side = new PhotoShot(stage, { color: sc, depth: sd, name: 'side', focal: portrait ? [0.73, 0.4] : [0.62, 0.45] });
     film.shots.roof.cam.maxDepth = 0.68; film.shots.side.cam.maxDepth = 0.6;
     film.shots.roof.cam.subject = 0.44; film.shots.side.cam.subject = 0.34;
     const fc = (g, u, v) => { const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = g.face; const t = [x0 + (x1 - x0) * u, y0 + (y1 - y0) * u], b = [x3 + (x2 - x3) * u, y3 + (y2 - y3) * u]; return [t[0] + (b[0] - t[0]) * v, t[1] + (b[1] - t[1]) * v]; };
     film.faceAt = fc(rgeo, 0.5, 0.5); film.symbolAt = fc(rgeo, 0.5, 0.49);
-    film.sideAt = [hx + hw / 2, hy + hh * 1.6];
+    film.sideAt = [0.66, 0.4];   // just below the rooftop screen
     const video = document.createElement('video');
     Object.assign(video, { muted: true, loop: true, playsInline: true, preload: 'auto' });
     video.setAttribute('muted', ''); video.setAttribute('playsinline', ''); video.setAttribute('aria-hidden', 'true');
@@ -156,7 +151,7 @@ export function run(film, { lenisRaf } = {}) {
     film.forceSymbol = false; city.route = null;
     const W0s = geo.how.top - vh * 0.5, F0s = geo.foot.top - vh;
     film.scrimH = portrait && y > geo.about.top - vh * 0.3 && y < W0s ? 1 : 0;
-    film.scrim = y > F0s ? 0.78 : y > W0s ? 0.82 : y > geo.about.top - vh * 0.3 ? 0.74 : y > geo.taxi.top ? 0.45 : 0.3;
+    film.scrim = y > F0s ? 0.78 : y > W0s ? 0.82 : y > geo.about.top - vh * 0.3 ? 0.74 : y > geo.taxi.top ? (portrait ? 0.62 : 0.45) : 0.3;
     const T0 = geo.taxi.top, T1 = geo.taxi.top + geo.taxi.h - vh;
     const A0 = T1, A1 = geo.about.top + geo.about.h - vh;
     const W0 = geo.how.top, W1 = geo.how.top + geo.how.h - vh;
@@ -177,15 +172,13 @@ export function run(film, { lenisRaf } = {}) {
       const q = seg(k, 0, 0.16);
       if (k < 0.16) {
         Object.assign(city.cam, cityCam, { dolly: 0.13, zoom: 1.097, focus: keys(q, [[0, 0.05], [0.5, 0.95]]), aperture: keys(q, [[0, 0], [0.2, 46]]), maxR: 34 });
-        Object.assign(side.cam, { pivot: 0.34, at: film.sideAt, x: 0, y: 0, toK: 0, zoom: 1.05, dolly: 0, focus: keys(q, [[0.5, 0.0], [1, 0.34]]), aperture: keys(q, [[0.5, 46], [1, 0]]), maxR: 30 });
-        side.screen.power = 0;
+        Object.assign(side.cam, { pivot: 0.34, at: film.sideAt, x: 0, y: 0, toK: 0, zoom: portrait ? 1 : 1.05, dolly: 0, focus: keys(q, [[0.5, 0.0], [1, 0.34]]), aperture: keys(q, [[0.5, 46], [1, 0]]), maxR: 30 });
         setOpacity(t1, 0); setOpacity(t2, 0);
         return { a: city, b: side, mix: smooth(seg(q, 0.42, 0.62)), mode: 0 };
       }
       if (k < 0.52) {
         const p1 = seg(k, 0.16, 0.52);
-        side.screen.power = smooth(seg(k, 0.18, 0.28));
-        Object.assign(side.cam, { pivot: 0.34, at: film.sideAt, x: 0, y: 0, toK: 0, zoom: 1.05 + 0.5 * inout(p1), dolly: 0.08 * p1, focus: 0.34, aperture: 0, maxR: 0 });
+        Object.assign(side.cam, { pivot: 0.34, at: film.sideAt, x: 0, y: 0, toK: 0, zoom: portrait ? 1 + 0.08 * inout(p1) : 1.05 + 0.5 * inout(p1), dolly: 0.08 * p1, focus: 0.34, aperture: 0, maxR: 0 });
         const c1 = seg(k, 0.22, 0.28) * (1 - seg(k, 0.44, 0.5));
         setOpacity(t1, c1, (1 - c1) * 10); setOpacity(t2, 0);
         return { a: side, mix: 0, mode: 0 };

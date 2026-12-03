@@ -7,7 +7,7 @@ Every photograph and video on the site comes from Unsplash or Pexels. Both licen
 | Picture on the site | Source | Author | Licence | What was changed |
 |---|---|---|---|---|
 | Opening, How it works (steps 3 and 4) and footer: Beirut at night from the hills (`beirut-night`, `beirut-night-tall`, `beirut-night-crop`) | https://unsplash.com/photos/sACdgzcdzEU | Sara Calado | Unsplash Licence | Cropped from the left only, graded, fine grain |
-| Taxi chapter, Launches and campaigns: taxi at night, panning shot (`taxi-wide`, `taxi-tall`) | https://unsplash.com/photos/c9yfXTVji_I | CJ Dayrit | Unsplash Licence | Original roof sign, door lettering and stickers removed; Move Media screen placed on the roof |
+| No longer used since 3 December 2026 (was: taxi chapter, taxi at night, panning shot, `taxi-wide`, `taxi-tall`) | https://unsplash.com/photos/c9yfXTVji_I | CJ Dayrit | Unsplash Licence | Original roof sign, door lettering and stickers removed; Move Media screen placed on the roof |
 | Taxi chapter, About, How it works, close-ups, Why, Brands, Contact: taxi roof at night (`roof-logo`, `roof-text`, `roof-tag`, `screen-face`, `roof-light`) | https://unsplash.com/photos/Dzw3Jv5uFfU | Masahiro Miyagi | Unsplash Licence | Original roof sign and its reflection removed; cropped above the windows (stickers); Move Media screen and its reflection added; phone versions extend the out-of-focus background |
 | Close-ups: LED pixels (`led-pixels`) | https://unsplash.com/photos/pdTWuF8TG0c | Bernard Hermant | Unsplash Licence | Re-lit to the brand orange |
 | Close-ups: LED module at a raking angle (`led-rake`) | https://unsplash.com/photos/Q660Btkw6Vk | Engin Akyurt | Unsplash Licence | Re-lit: red emitters at the brand orange, others off |
@@ -45,3 +45,9 @@ Kept in `v4-sources/raw` and `v4-sources/models` on Sami's laptop. Each clip is 
 
 - Unsplash Licence: https://unsplash.com/license
 - Pexels Licence: https://www.pexels.com/license/
+
+## Taxi on the corniche at night (3 December 2026)
+
+| File | Source | Author | Licence | Use |
+|---|---|---|---|---|
+| Silver taxi with a rooftop screen on the Beirut corniche at night (`src/media4/side-plate-2400.jpg`, `side-depth.png`, `src/img/taxi-wide-*`, `taxi-tall-*`, `contact-taxi-*`) | Provided by Sami Haddad on 3 December 2026 (an AI-generated image, used at his request) | Sami Haddad | Owned by Move Media | Version 4: the taxi chapter after the opening, the backup page, the menu preview, Who it is for, and beside the contact form. Enlarged four times (Real-ESRGAN), the screen replaced with the master horizontal logo on black as the brand guide sets for taxi screens, the orange glare of the old screen toned down, the background softened with a lens blur, and the colour made darker and calmer. The depth map was drawn from the car outline. |
