@@ -79,13 +79,13 @@ export async function prepare(onProgress) {
   const film = { stage, portrait, capture, shots: { city }, ready: false };
   // the rest
   const rest = Promise.all([
-    step(loadImage(url(portrait ? 'roof-tall-1000.jpg' : big ? 'roof-plate-3840.jpg' : 'roof-plate-2400.jpg'))),
+    // the lighter roof plate first, so the taxi chapter is ready early even on a slow connection; the 3840 one is swapped in later
+    step(loadImage(url(portrait ? 'roof-tall-1000.jpg' : 'roof-plate-2400.jpg'))),
     step(loadImage(url(portrait ? 'roof-tall-depth.png' : 'roof-depth8.png'))),
     step(loadImage(url('side-plate-2400.jpg'))), step(loadImage(url('side-depth.png'))),
     step(fetch(url(portrait ? 'roof-tall-geo.json' : 'roof-geo.json')).then((r) => r.json())),
-    loadImage(url('coast-poster.jpg')).catch(() => null),
     step(document.fonts.ready.then(() => makeContent(stage, { logoUrl: url('logo-h-dark.svg'), symbolUrl: url('symbol-orange.svg') }))),
-  ]).then(([rc, rd, sc, sd, rgeo, poster, content]) => {
+  ]).then(async ([rc, rd, sc, sd, rgeo, content]) => {
     rgeo.reflEnd = rgeo.reflEnd || 1;
     film.content = content;
     film.shots.roof = new PhotoShot(stage, { color: rc, depth: rd, name: 'roof', focal: [0.5, portrait ? 0.62 : 0.6], screen: { geo: rgeo, power: 0, dots: 0.8, content } });
@@ -96,6 +96,9 @@ export async function prepare(onProgress) {
     const fc = (g, u, v) => { const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = g.face; const t = [x0 + (x1 - x0) * u, y0 + (y1 - y0) * u], b = [x3 + (x2 - x3) * u, y3 + (y2 - y3) * u]; return [t[0] + (b[0] - t[0]) * v, t[1] + (b[1] - t[1]) * v]; };
     film.faceAt = fc(rgeo, 0.5, 0.5); film.symbolAt = fc(rgeo, 0.5, 0.49);
     film.sideAt = [0.66, 0.4];   // just below the rooftop screen
+    // the taxi chapter can play from here; the coast clip (About) and the sharper plates follow, one after another
+    film.taxiReady = true;
+    const poster = await loadImage(url('coast-poster.jpg')).catch(() => null);
     const video = document.createElement('video');
     Object.assign(video, { muted: true, loop: true, playsInline: true, preload: 'auto' });
     video.setAttribute('muted', ''); video.setAttribute('playsinline', ''); video.setAttribute('aria-hidden', 'true');
@@ -110,7 +113,10 @@ export async function prepare(onProgress) {
     film.video = video;
     film.shots.coast = new FilmShot(stage, { video, poster, name: 'coast', focal: [0.5, 0.5] });
     film.ready = true;
-    if (big) loadImage(url('city-3840.jpg')).then((im) => { stage.update(city.color, im); city.img = [im.width, im.height]; film.sharpened = true; }).catch(() => {});
+    if (big) {
+      await loadImage(url('city-3840.jpg')).then((im) => { stage.update(city.color, im); city.img = [im.width, im.height]; film.sharpened = true; }).catch(() => {});
+      await loadImage(url('roof-plate-3840.jpg')).then((im) => { const r = film.shots.roof; stage.update(r.color, im); r.img = [im.width, im.height]; film.sharpened = 2; }).catch(() => {});
+    }
   });
   film.rest = rest;
   if (capture) await rest;
@@ -125,6 +131,8 @@ export function run(film, { lenisRaf } = {}) {
   document.querySelector('.about')?.setAttribute('data-theme', 'dark');
   const el = { hero: $('.hero'), taxi: $('.taxi'), about: $('.about'), how: $('.how'), foot: $('.foot') };
   const t1 = $('.taxi-text.t1'), t2 = $('.taxi-text.t2'), aboutHead = $('.about-head');
+  // where the screen settles in the roof close-up: higher on wide screens, so the title below it has the dark roof to itself
+  const roofTo = portrait ? [0.5, 0.42] : [0.5, 0.33];
   let geo = null;
   const measure = () => {
     const vh = innerHeight, g = { vh };
@@ -142,13 +150,28 @@ export function run(film, { lenisRaf } = {}) {
     ? [[0.2953, 0.5118], [0.3826, 0.5125], [0.5023, 0.5186], [0.5420, 0.5800], [0.6400, 0.6100], [0.7284, 0.6300]]
     : [[0.7798, 0.5118], [0.6707, 0.5055], [0.5500, 0.5600], [0.4197, 0.5906], [0.3000, 0.6400], [0.1889, 0.6801]];
   const cityCam = { pivot: 0, x: 0, y: 0, toK: 0, steps: 1, at: portrait ? [0.45, 0.55] : [0.7, 0.52], focus: 0.05, aperture: 0, maxR: 0 };
+  // a title in the film: its lines rise out of their masks in turn as the visitor scrolls (into: 0 to 1), then the
+  // sentence under it; on the way out the whole block lifts a little and fades (out: 0 to 1)
+  const reveal = (e, into, out = 0) => {
+    if (!e) return;
+    const lines = e.__ln || (e.__ln = [...e.querySelectorAll('.ln > span')]), para = e.__p || (e.__p = e.querySelector('p'));
+    const on = into > 0.001 && out < 0.999;
+    e.style.visibility = on ? 'visible' : 'hidden';
+    if (!on) return;
+    const n = lines.length;
+    lines.forEach((l, i) => { const v = inout(seg(into, i * 0.18, 0.62 + i * 0.18)); l.style.transform = `translate3d(0, ${((1 - v) * 108).toFixed(2)}%, 0)`; });
+    const pv = smooth(seg(into, 0.55 + n * 0.1, 1));
+    if (para) { para.style.opacity = pv.toFixed(3); para.style.transform = `translate3d(0, ${((1 - pv) * 14).toFixed(1)}px, 0)`; }
+    const o = smooth(out);
+    e.style.opacity = (1 - o).toFixed(3); e.style.transform = `translate3d(0, ${(-o * 28).toFixed(1)}px, 0)`;
+  };
   const setOpacity = (e, v, y = 0) => { if (!e) return; e.style.opacity = v.toFixed(3); e.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`; e.style.visibility = v < 0.005 ? 'hidden' : 'visible'; };
 
   // which shots to draw and how they are joined, for a scroll position y (px) and a time t (s)
   function direct(y, t) {
-    const vh = geo.vh, { city } = film.shots, S = film.shots, ok = film.ready;
+    const vh = geo.vh, { city } = film.shots, S = film.shots, ok = film.taxiReady;
     const R = { a: city, b: null, mix: 0, mode: 0, on: true };
-    film.forceSymbol = false; city.route = null;
+    film.forceSymbol = false; city.route = null; film.scrimL = 0;
     const W0s = geo.how.top - vh * 0.5, F0s = geo.foot.top - vh;
     film.scrimH = portrait && y > geo.about.top - vh * 0.3 && y < W0s ? 1 : 0;
     film.scrim = y > F0s ? 0.78 : y > W0s ? 0.82 : y > geo.about.top - vh * 0.3 ? 0.74 : y > geo.taxi.top ? (portrait ? 0.62 : 0.45) : 0.3;
@@ -160,7 +183,7 @@ export function run(film, { lenisRaf } = {}) {
     if (y < T0) {
       const o = clamp(y / geo.hero.h), auto = inout(clamp(t / 16));
       Object.assign(city.cam, cityCam, { dolly: 0.03 * auto + 0.10 * o, zoom: 1.035 + 0.012 * auto + 0.05 * o });
-      setOpacity(t1, 0); setOpacity(t2, 0);
+      reveal(t1, 0); reveal(t2, 0);
       return R;
     }
     if (!ok) { Object.assign(city.cam, cityCam, { dolly: 0.13, zoom: 1.1 }); return R; }
@@ -169,37 +192,41 @@ export function run(film, { lenisRaf } = {}) {
     //    movement to its roof; a slow push-in to the screen
     if (y < A0 + 1) {
       const k = seg(y, T0, T1);
-      const q = seg(k, 0, 0.16);
-      if (k < 0.16) {
+      const q = seg(k, 0, 0.11);
+      if (k < 0.11) {
         Object.assign(city.cam, cityCam, { dolly: 0.13, zoom: 1.097, focus: keys(q, [[0, 0.05], [0.5, 0.95]]), aperture: keys(q, [[0, 0], [0.2, 46]]), maxR: 34 });
         Object.assign(side.cam, { pivot: 0.34, at: film.sideAt, x: 0, y: 0, toK: 0, zoom: portrait ? 1 : 1.05, dolly: 0, focus: keys(q, [[0.5, 0.0], [1, 0.34]]), aperture: keys(q, [[0.5, 46], [1, 0]]), maxR: 30 });
-        setOpacity(t1, 0); setOpacity(t2, 0);
+        reveal(t1, 0); reveal(t2, 0);
         return { a: city, b: side, mix: smooth(seg(q, 0.42, 0.62)), mode: 0 };
       }
-      if (k < 0.52) {
-        const p1 = seg(k, 0.16, 0.52);
-        Object.assign(side.cam, { pivot: 0.34, at: film.sideAt, x: 0, y: 0, toK: 0, zoom: portrait ? 1 + 0.08 * inout(p1) : 1.05 + 0.5 * inout(p1), dolly: 0.08 * p1, focus: 0.34, aperture: 0, maxR: 0 });
-        const c1 = seg(k, 0.22, 0.28) * (1 - seg(k, 0.44, 0.5));
-        setOpacity(t1, c1, (1 - c1) * 10); setOpacity(t2, 0);
+      if (k < 0.6) {
+        // beside the taxi on the corniche: a slow, steady push towards the screen while the first title rises line by line
+        const p1 = seg(k, 0.11, 0.6);
+        Object.assign(side.cam, { pivot: 0.34, at: film.sideAt, x: 0, y: 0, toK: 0, zoom: portrait ? 1 + 0.08 * inout(p1) : 1.05 + 0.3 * inout(p1), dolly: 0.1 * p1, focus: 0.34, aperture: 0, maxR: 0 });
+        const into = seg(k, 0.15, 0.3), out = seg(k, 0.5, 0.58);
+        reveal(t1, into, out); reveal(t2, 0);
+        film.scrimL = portrait ? 0 : 0.55 * smooth(seg(k, 0.12, 0.2)) * (1 - smooth(seg(k, 0.52, 0.6)));
         return { a: side, mix: 0, mode: 0 };
       }
-      const p2 = seg(k, 0.52, 1);
+      const p2 = seg(k, 0.6, 1);
       roof.screen.power = 1; roof.screen.wipe = 2;
-      Object.assign(roof.cam, { at: film.faceAt, to: [0.5, 0.42], toK: inout(p2), pivot: 0, x: 0, y: 0, dolly: 0.04 + 0.12 * inout(p2),
+      Object.assign(roof.cam, { at: film.faceAt, to: roofTo, toK: inout(p2), pivot: 0, x: 0, y: 0, dolly: 0.04 + 0.12 * inout(p2),
         zoom: 1.15 + (portrait ? 0.25 : 1.0) * inout(p2), focus: 0.44, aperture: 0, maxR: 30 });
-      const c2 = seg(k, 0.6, 0.68) * (1 - seg(k, 0.92, 0.99));
-      setOpacity(t1, 0); setOpacity(t2, c2, (1 - c2) * 10);
+      reveal(t1, 0); reveal(t2, seg(k, 0.78, 0.88), seg(k, 0.95, 0.995));
+      film.scrimL = portrait ? 0 : 0.45 * smooth(seg(k, 0.74, 0.8)) * (1 - smooth(seg(k, 0.95, 0.995)));
       if (y <= T1) return { a: roof, mix: 0, mode: 0 };
     }
-    setOpacity(t1, 0); setOpacity(t2, 0);
+    reveal(t1, 0); reveal(t2, 0);
     // 3. About: a focus pull from the roof to the coast road by day
     if (y < W0) {
       const a = seg(y, A0, A1), q = seg(a, 0, 0.28);
       roof.screen.power = 1;
-      Object.assign(roof.cam, { at: film.faceAt, to: [0.5, 0.42], toK: 1, dolly: 0.16, zoom: 1.15 + (portrait ? 0.25 : 1.0), focus: keys(q, [[0, 0.44], [0.5, 1.0]]), aperture: keys(q, [[0, 0], [0.4, 46]]), maxR: 30 });
-      coast.cam.zoom = 1.07 - 0.05 * a; coast.cam.flat = keys(q, [[0.45, 26], [1, 0]]);
+      Object.assign(roof.cam, { at: film.faceAt, to: roofTo, toK: 1, dolly: 0.16, zoom: 1.15 + (portrait ? 0.25 : 1.0), focus: keys(q, [[0, 0.44], [0.5, 1.0]]), aperture: keys(q, [[0, 0], [0.4, 46]]), maxR: 30 });
+      if (coast) { coast.cam.zoom = 1.07 - 0.05 * a; coast.cam.flat = keys(q, [[0.45, 26], [1, 0]]); }
       const ah = seg(a, 0.3, 0.42) * (1 - seg(a, 0.9, 1));
       setOpacity(aboutHead, ah, (1 - ah) * 14);
+      // the coast clip may still be on its way on a slow connection: the roof holds until it arrives
+      if (!coast) return { a: roof, mix: 0, mode: 0 };
       // between About and How it works (the last screen of About): a focus pull from the coast to the roof
       if (y > A1) {
         const u = seg(y, A1, W0);
@@ -257,7 +284,7 @@ export function run(film, { lenisRaf } = {}) {
     const r = direct(y, t);
     if (r.on === false) return;
     stage.resize();
-    if (film.ready) {
+    if (film.taxiReady) {
       const m = loopAt(t);
       if (film.forceSymbol) film.content.set(2, 0); else film.content.set(m.index, m.k);
     }
@@ -266,7 +293,7 @@ export function run(film, { lenisRaf } = {}) {
     const A_ = tgt('A', r.a), B_ = r.b && r.mix > 0 ? tgt('B', r.b) : null;
     r.a.render(A_, t);
     if (B_) r.b.render(B_, t);
-    composite(stage, A_, B_, { mix: r.mix, mode: r.mode, scrimB: film.scrim ?? 0.3, scrimT: 0.4, scrimH: film.scrimH || 0 });
+    composite(stage, A_, B_, { mix: r.mix, mode: r.mode, scrimB: film.scrim ?? 0.3, scrimT: 0.4, scrimH: film.scrimH || 0, scrimL: film.scrimL || 0 });
     if (film.video && !capture) {
       const near = y > geo.taxi.top + geo.taxi.h - geo.vh * 2.5 && y < geo.how.top + geo.vh * 0.5;
       const on = near || r.a === film.shots.coast || (r.b === film.shots.coast && r.mix > 0);
@@ -290,9 +317,9 @@ export function run(film, { lenisRaf } = {}) {
     const now = nowS * 1000;
     if (t0 === null) t0 = now;
     const t = (now - t0) / 1000, y = Math.round(scrollY);
-    const clock = film.ready ? loopAt(t) : { index: 0, k: 0 };
+    const clock = film.taxiReady ? loopAt(t) : { index: 0, k: 0 };
     const vid = film.video && !film.video.paused ? Math.floor(film.video.currentTime * 30) : -1;
-    const key = `${y}|${t < 16.5 ? Math.round(t * 60) : 'r'}|${clock.index}|${Math.round(clock.k * 8)}|${vid}|${film.ready}|${film.sharpened}|${innerWidth}x${innerHeight}`;
+    const key = `${y}|${t < 16.5 ? Math.round(t * 60) : 'r'}|${clock.index}|${Math.round(clock.k * 8)}|${vid}|${film.ready}|${film.taxiReady}|${film.sharpened}|${innerWidth}x${innerHeight}`;
     const dt = now - last; last = now;
     if (key === lastKey) { if (dt > 4 && dt < 200) base += (dt - base) * 0.05; return; }   // the display's own pace, measured on idle frames
     lastKey = key;

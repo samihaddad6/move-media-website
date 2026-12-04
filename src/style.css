@@ -183,7 +183,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .const-text { position: absolute; z-index: 2; left: 50%; top: calc(50% + clamp(60px, 8vw, 110px)); transform: translateX(-50%); width: min(90vw, 30em); color: var(--white); text-shadow: 0 1px 18px rgba(11, 11, 12, 0.7); }
 .k { position: absolute; z-index: 1; translate: -50% -50%; will-change: transform; }
 .k img, .k video { display: block; width: 100%; height: auto; }
-.k-film video { aspect-ratio: 16 / 9; object-fit: cover; }
+.k-film video { aspect-ratio: 16 / 9; object-fit: cover; background: #151517; }
 /* they start close round the heading, larger than before */
 .k1 { width: 30vw; left: calc(50% - 25vw); top: calc(50% - 21vh); }
 .k2 { width: 34vw; left: calc(50% + 24vw); top: calc(50% - 17vh); }
@@ -407,10 +407,17 @@ video.film-src { position: fixed; inset: 0; width: 100%; height: 100%; object-fi
 .gl .hero::after, .gl .taxi-pin::after, .gl .how-stage::after, .gl .about::before, .gl .foot::after { display: none; }
 .gl .hero { height: 150svh; }
 .gl .hero-text { position: fixed; }
-.gl .taxi { height: 520vh; }
+.gl .taxi { height: 680vh; }
 .gl .taxi-text { text-shadow: 0 1px 18px rgba(11, 11, 12, 0.5); visibility: hidden; }
 /* the taxi photo is a silver car on the right: on wide screens the first caption sits on the darker road at the left */
-@media (min-width: 701px) and (orientation: landscape) { .taxi-text.t1 { right: auto; left: clamp(24px, 4.5vw, 72px); max-width: 290px; text-align: left; padding: 0; } }
+@media (min-width: 701px) and (orientation: landscape) { html:not(.gl) .taxi-text.t1 { right: auto; left: clamp(24px, 4.5vw, 72px); max-width: 290px; text-align: left; padding: 0; } }
+/* the titles of the taxi chapter in the film: set large, like the other chapter titles, each line rising out of its own mask */
+.gl .taxi-text { left: clamp(24px, 4.5vw, 72px); right: auto; max-width: min(92vw, 720px); text-align: left; padding: 0; opacity: 1; text-shadow: 0 2px 30px rgba(11, 11, 12, 0.45); }
+.gl .taxi-text h2 { font-size: clamp(40px, 5.6vw, 92px); line-height: 0.95; letter-spacing: -0.035em; font-weight: 700; }
+.gl .taxi-text .ln { display: block; overflow: hidden; padding-bottom: 0.16em; margin-bottom: -0.16em; }
+.gl .taxi-text .ln > span { display: block; transform: translate3d(0, 108%, 0); will-change: transform; }
+.gl .taxi-text p { margin-top: clamp(14px, 2vh, 22px); max-width: 30ch; font-size: clamp(17px, 1.35vw, 21px); line-height: 1.4; color: rgba(255, 255, 255, 0.78); opacity: 0; }
+@media (max-width: 700px) and (orientation: portrait) { .gl .taxi-text { left: 24px; right: 24px; } .gl .taxi-text h2 { font-size: clamp(38px, 11vw, 52px); } }
 .gl .about { height: 300vh; color: var(--white); }
 .gl .about .label { color: var(--mute-d); }
 .gl .about-head { position: sticky; top: 0; height: var(--vh); display: flex; flex-direction: column; justify-content: flex-end; padding-top: 0; padding-bottom: clamp(40px, 9vh, 96px); opacity: 0; visibility: hidden; }

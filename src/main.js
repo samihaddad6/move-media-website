@@ -13,7 +13,7 @@ const lite = !!conn.saveData || /(^|-)2g|3g/.test(conn.effectiveType || '');
 const portrait = () => matchMedia('(max-width: 700px) and (orientation: portrait)').matches;
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 
-/* ---------- loader: real progress. With the film layer (version 4) it may take up to about 3 s while it
+/* ---------- loader: real progress. With the film layer (version 4) it may take up to about 6 s while it
    prepares the opening; without it (no WebGL, or reduced motion) it is the version 3 loader, about 1.5 s. ---------- */
 import { roller } from './roll.js';
 const loader = document.querySelector('.loader');
@@ -22,7 +22,7 @@ const pctRoll = roller(pctEl, 3);
 const heroImg = document.querySelector('.hero img');
 const Q = new URLSearchParams(location.search);
 const wantFilm = !reduced && !Q.has('v3') && typeof WebGL2RenderingContext !== 'undefined';
-const CAP = Q.has('capture') ? 120000 : wantFilm ? 3000 : 1500;
+const CAP = Q.has('capture') ? 120000 : wantFilm ? 6000 : 1500;
 const t0 = 0; // measured from the start of navigation, so the cap is real
 let target = 0, shown = 0, done = false, filmProgress = 0, film = null, filmGiveUp = false;
 const parts = wantFilm ? { fonts: 0.15, hero: 0.65, code: 0.2 } : { fonts: 0.3, hero: 0.5, code: 0.2 };
@@ -50,12 +50,26 @@ function finish() {
     film = r;
     loader.classList.add('out');
     setTimeout(() => loader.classList.add('gone'), 850);
-    // the pictures further down start loading in the background once the opening is on screen,
-    // a few at a time, so they are ready long before the visitor reaches them
-    setTimeout(() => {
+    // the pictures further down load in the background, two at a time in page order, but only once the
+    // film has what it needs for the taxi chapter and the coast, so they never compete with it on a slow connection
+    // (a picture the visitor scrolls near is still loaded at once by the browser itself)
+    const warm = () => {
       const lazy = [...document.querySelectorAll('img[loading="lazy"]')];
-      lazy.forEach((img, i) => setTimeout(() => { img.loading = 'eager'; }, 400 + i * 160));
-    }, 1200);
+      let i = 0;
+      const next = () => {
+        while (i < lazy.length) {
+          const img = lazy[i++];
+          if (img.complete && img.naturalWidth) continue;
+          const go = () => next();
+          img.addEventListener('load', go, { once: true }); img.addEventListener('error', go, { once: true });
+          img.loading = 'eager';
+          return;
+        }
+      };
+      next(); next();
+    };
+    const after = r && r.f.rest ? r.f.rest.catch(() => {}) : Promise.resolve();
+    after.then(() => setTimeout(warm, 400));
     motionReady.then((m) => {
       m.start({ reduced, lite, film: !!film });
       if (film) { film.m.run(film.f); revealHeadline(); }
