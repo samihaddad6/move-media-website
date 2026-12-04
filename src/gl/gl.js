@@ -160,9 +160,11 @@ void main(){
   if (uRouteK > 0.001) col = route(uv, col);
   if (uWordsK > 0.001) {
     // the words hang at the depth of the sky; whatever the ray meets that lies below the horizon stands in front
-    vec2 wuv = project(out_, 0.0) - vec2(0.0, uWordsDrop);
+    // the horizon is as far away as the sky, so it is read at the same place as the words (not where the stepped
+    // depth ray lands, which made the edge ragged)
+    vec2 far_ = project(out_, 0.0), wuv = far_ - vec2(0.0, uWordsDrop);
     float w = texture(uWords, wuv).r * step(0.0, wuv.y) * step(wuv.y, 1.0);
-    float front = texture(uFront, uv).r;
+    float front = texture(uFront, far_).r;
     float a = w * (1.0 - front) * uWordsK;
     // lit a little more at the top than where they meet the horizon
     float shade = mix(0.80, 1.0, smoothstep(0.42, 0.18, wuv.y));
