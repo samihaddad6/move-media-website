@@ -101,17 +101,16 @@ async def main():
             await pg.goto('http://localhost:8771/'); await pg.wait_for_timeout(6000)
             ok('the film layer runs (version 4)', await pg.evaluate("document.documentElement.classList.contains('gl')"))
             order = []
-            for _ in range(5):
+            for _ in range(4):
                 await pg.keyboard.press('Tab')
                 order.append(await pg.evaluate("()=>{const a=document.activeElement;return (a.className||a.tagName)+':'+(a.textContent||'').trim().slice(0,14)}"))
-            ok('Tab order: skip link, logo, Sound, Menu, Contact', 'skip' in order[0] and 'bar-logo' in order[1] and 'sound-btn' in order[2] and 'menu-btn' in order[3] and 'Contact' in order[4], ' | '.join(order))
+            ok('Tab order: skip link, logo, Menu, Contact', 'skip' in order[0] and 'bar-logo' in order[1] and 'menu-btn' in order[2] and 'Contact' in order[3], ' | '.join(order))
             await pg.keyboard.press('Tab')
             ok('the next stop is the first line of Who it is for, which opens on focus', await pg.evaluate("()=>document.activeElement.classList.contains('who-row') && document.activeElement.classList.contains('is-open')"))
             await pg.keyboard.press('Shift+Tab')
             ring = await pg.evaluate("()=>getComputedStyle(document.activeElement).outlineStyle")
             ok('focus outline is visible', ring != 'none', ring)
-            # the sound switch: off by default, nothing plays until it is pressed
-            ok('sound is off by default', await pg.evaluate("document.querySelector('[data-sound]').getAttribute('aria-pressed')") == 'false')
+            ok('there is no sound switch and no sound', await pg.evaluate("!document.querySelector('[data-sound], .sound-btn, audio')"))
             ok('no script errors', not errs, str(errs[:3]))
             await b.close()
     finally:
