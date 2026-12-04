@@ -20,6 +20,7 @@ Version 4 is the current version and, since 3 December 2026, the main website at
 | Main site | https://move-media.onrender.com (Render static site `move-media`, id `srv-dc1pfvl9fdbs73bggfcg`, branch main). Shows version 4. |
 | Live version 4 | https://move-media-v4.onrender.com (Render static site `move-media-v4`, id `srv-dc5cevff3r2c73ec6hp0`, branch v4) |
 | Live version 3 | https://move-media-v3.onrender.com (`srv-dc3jnld9el5s738n26a0`, branch v3). Never touch it. |
+| Hosting | Render is temporary: Sami will buy a domain and move the site. On the final host, serve `/assets/*` with `Cache-Control: public, max-age=31536000, immutable` (the files are content-hashed). Render currently sends `max-age=0, s-maxage=300` and Sami chose not to change Render settings. |
 | Render workspace | `tea-dbb82gu1egvs73dlo1v0`. Pass it as `workspaceId` on every Render tool call, or the call fails with "no workspace selected". All three sites build with `npm ci && npm run build` and publish `dist`. |
 | Sami's laptop copy | `/Users/samihaddad/Downloads/Move-Media-logo-kit/Claude outputs/Move-Media-website-v4` (version 3 sits next to it in `Move-Media-website-v3`, never changed). The `concept-round` folder there holds the concept videos and is not in git. |
 | Brand kit | `/Users/samihaddad/Downloads/Move-Media-logo-kit` (master SVGs, usage guide) |
@@ -76,6 +77,7 @@ Version 4 is the current version and, since 3 December 2026, the main website at
 | 29 Nov | The route line in step 4 was hard to see | It is now a warm orange line a few pixels wide, brightest near the moving light. |
 | 29 Nov | Did not want the closing skyline blurred | The bookend has no lens blur. **Keep the ending sharp.** |
 | 3 Dec | Asked for his taxi-on-the-corniche photo (AI-made) to replace the blurred taxi after the opening and to sit beside the contact form, with Move Media on the screen and a less AI look | Approved the treated picture ("very nice"): enlarged four times, master horizontal logo on black on the screen, old orange glare toned down, background lens blur, darker and calmer colour. It is the side shot (`side-plate-2400.jpg`, new `side-depth.png`, no live screen, `film.sideAt = [0.66, 0.4]`, focal `[0.62, 0.45]` or `[0.73, 0.4]` on phones, gentler push-in on phones), the contact picture (`contact-taxi-*`), and `taxi-wide-*`/`taxi-tall-*` (backup page, menu preview, Who it is for). On wide screens the first taxi caption sits at the lower left over the dark road. The treatment scripts and the 3744 px master are in `Move-Media-logo-kit/v4-sources/taxi-corniche` on his laptop. |
+| 4 Dec | Opened the main site at night: pictures slow or missing, scrolling less smooth, the taxi part "skipped" and its text "too basic" | Cause: a first visit with an empty cache on a slower connection missed the 3 s limit and got the backup page, and the taxi chapter was skipped while its plates were still loading. Fixed: limit 6 s; loading order (opening, then side and roof 2400 plates, then coast still and clip, then the 3840 plates, then the page's other pictures two at a time; the Coverage clip only as Coverage comes near); the chapter waits for `film.taxiReady`, not the clip. Taxi chapter now 680vh: the corniche shot held about twice as long, titles set large (`clamp(40px, 5.6vw, 92px)`) with each line rising out of a mask as you scroll (`reveal()` in site.js), a left graduated filter (`scrimL`) behind them on wide screens, and the roof close-up framed higher (`roofTo`) so the second title sits below the screen. At 5 Mbit/s with no cache the opening is ready in 2.7 s and the taxi plates by 3.7 s. |
 | 3 Dec | Open items decided (section 6) | Coverage reads "The fleet moves through Lebanon's busiest roads."; the figures read "Up to 300 / taxis in the launch fleet" and "Launching soon", with no placeholder marks. The figures sit higher (`.coverage .figures { bottom: clamp(116px, 15vh, 140px) }`) so they stay clear of the scroll cue. Version 4 merged into main; version 2 saved on `v2-final`. |
 
 ## 6. Open items: Sami's decisions (3 December 2026)
@@ -95,7 +97,7 @@ Version 4 is the current version and, since 3 December 2026, the main website at
 **The film layer** is one fixed WebGL2 canvas (`canvas.film`) behind the page.
 - The hero, taxi, about, how and foot sections are transparent and show the canvas.
 - The close ("Up close"), why, coverage, who and contact sections are opaque DOM sections that slide over it.
-- The page falls back to version 3 without WebGL2, with reduced motion turned on, with `?v3` in the address, or when the opening is not ready within about 3 seconds.
+- The page falls back to version 3 without WebGL2, with reduced motion turned on, with `?v3` in the address, or when the opening is not ready within about 6 seconds (raised from 3 on 4 December 2026).
 
 **Files**
 
@@ -106,7 +108,7 @@ Version 4 is the current version and, since 3 December 2026, the main website at
 | `src/gl/screen.js` | What the rooftop screen shows, on the 10-second clock. |
 | `src/motion.js` | GSAP scenes. The film flag skips the v3 scenes that the canvas replaces. Includes heading reveals, the How it works timer and the Coverage spread (`.k` tiles, `data-k` direction, `data-ks` strength). |
 | `src/main.js` | Loader, sound button, header and cue theme watching, the scroll cue end state, the menu (open and close, focus trap, Escape, preview photos), the contact form, and lazy image warm-up after load. |
-| `src/style.css` | The whole design. `.gl` rules apply only in film mode. Section heights: hero 150svh, taxi 520vh, about 300vh, how 700vh (640vh on phones), coverage stage 240vh. |
+| `src/style.css` | The whole design. `.gl` rules apply only in film mode. Section heights: hero 150svh, taxi 680vh, about 300vh, how 700vh (640vh on phones), coverage stage 240vh. |
 | `src/media4/` | Plates and depth maps, the geo JSONs, `coast-highway-1080.mp4`, `coast-highway-720.mp4`, `coast-poster.jpg`, `night-bed.mp3` (the optional quiet sound, off by default), and the logo and symbol SVGs. |
 | `src/img/` | Version 3 pictures (AVIF and WebP), used by the opaque sections and the fallback. |
 | `CREDITS.md` | The source and licence of every picture, clip and sound. Add to it for any new media. |
