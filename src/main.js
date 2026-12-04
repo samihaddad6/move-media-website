@@ -100,26 +100,6 @@ function revealHeadline() {
   requestAnimationFrame(() => requestAnimationFrame(() => h.classList.add('in')));
 }
 
-/* ---------- sound (version 4): a very quiet bed of Beirut at night, off until the visitor turns it on ---------- */
-const soundBtn = document.querySelector('[data-sound]');
-if (soundBtn && !reduced) {
-  soundBtn.hidden = false;
-  let audio = null, on = false, fade = 0;
-  const ramp = (to, ms) => {
-    cancelAnimationFrame(fade);
-    const from = audio.volume, t0 = performance.now();
-    const step = (now) => { const k = Math.min(1, (now - t0) / ms); audio.volume = from + (to - from) * k; if (k < 1) fade = requestAnimationFrame(step); else if (to === 0) audio.pause(); };
-    fade = requestAnimationFrame(step);
-  };
-  soundBtn.addEventListener('click', () => {
-    on = !on;
-    soundBtn.setAttribute('aria-pressed', String(on));
-    if (!audio) { audio = new Audio(new URL('./media4/night-bed.mp3', import.meta.url).href); audio.loop = true; audio.volume = 0; }
-    if (on) { audio.play().then(() => ramp(0.32, 1400)).catch(() => {}); } else ramp(0, 600);
-  });
-  document.addEventListener('visibilitychange', () => { if (!audio || !on) return; if (document.hidden) audio.pause(); else audio.play().catch(() => {}); });
-}
-
 /* ---------- header: hides going down, returns going up, follows the section colour ---------- */
 const bar = document.querySelector('[data-bar]');
 let menuOpen = false, closeTimer = 0, navigating = false;

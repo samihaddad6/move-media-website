@@ -5,7 +5,7 @@ This branch, `v4`, holds version 4: direction A of the concept round (a camera o
 ## How version 4 works
 
 - `src/gl/` is the film layer: one fixed WebGL2 canvas behind the page draws the opening, the taxi chapter, About (the coast road footage), How it works and the bookend. `gl.js` moves the camera through each photograph's depth map, draws the lens (depth of field), the live rooftop screen and the edit; `screen.js` draws what the screen shows from the master SVGs on the 10-second clock; `site.js` is the director that reads where each chapter is on the page.
-- `src/media4/` holds the plates (graded photographs, retouched taxi roofs with the housing unlit), their depth maps and geometry, the coast footage and the optional night sound.
+- `src/media4/` holds the plates (graded photographs, retouched taxi roofs with the housing unlit), their depth maps and geometry and the coast footage.
 - Without WebGL2, if the opening is not ready within about 3 seconds, or with reduced motion turned on, the page is the version 3 page. Add `?v3` to the address to see it on purpose.
 - `concepts/` holds the three prototypes of the concept round (online at /concepts/).
 - `tools/v4/` holds the picture pipeline and the recording tools; `tools/test_clicks.py` the click, keyboard and form checks.

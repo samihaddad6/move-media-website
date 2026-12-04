@@ -429,6 +429,9 @@ video.film-src { position: fixed; inset: 0; width: 100%; height: 100%; object-fi
 .gl .hero-media, .gl .taxi-frame, .gl .about .grow, .gl .how-city, .gl .how-shot, .gl .foot-media { display: none; }
 .gl .hero::after, .gl .taxi-pin::after, .gl .how-stage::after, .gl .about::before, .gl .foot::after { display: none; }
 .gl .hero { height: 150svh; }
+/* the opening with the film: the words are drawn in the film (classes set by the film director) */
+.hero-a .hero-text { width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }   /* the words are drawn in the film; the headline stays for screen readers */
+.gl.hero-a .hero { height: 210svh; }
 .gl .hero-text { position: fixed; }
 .gl .taxi { height: 680vh; }
 .gl .taxi-text { text-shadow: 0 1px 18px rgba(11, 11, 12, 0.5); visibility: hidden; }
@@ -464,12 +467,6 @@ video.film-src { position: fixed; inset: 0; width: 100%; height: 100%; object-fi
 .how-sec.roll { position: absolute; inset: 0; margin: auto; height: 1em; width: max-content; padding: 0; top: -10px; }
 /* the mask round each heading line leaves room for descenders (g, y, p) */
 .mline-mask { padding-bottom: 0.16em; margin-bottom: -0.16em; }
-/* the sound switch: small and quiet, a dot that takes the orange of a lit screen when it is on */
-.sound-btn { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-.sound-btn i { width: 6px; height: 6px; border-radius: 50%; border: 1px solid currentColor; opacity: 0.7; transition: background-color .4s var(--ease), border-color .4s var(--ease), opacity .4s; }
-.sound-btn[aria-pressed="true"] i { background: var(--orange); border-color: var(--orange); opacity: 1; }
-.sound-btn::after { content: ''; position: absolute; left: 0; right: 14px; bottom: 9px; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: right; transition: transform .5s var(--ease); }
-.sound-btn:hover::after { transform: scaleX(1); transform-origin: left; }
 
 /* the scroll cue: fixed at the foot of the screen for the whole visit */
 .hero-cue { position: fixed; z-index: 60; pointer-events: none; transition: opacity .6s var(--ease), color .4s var(--ease); }

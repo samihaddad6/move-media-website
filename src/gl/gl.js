@@ -38,6 +38,9 @@ uniform vec4 uSpill;
 uniform float uWipe;         // 0..1: how far down the face the rows are lit
 uniform vec2 uRoute[8];      // a taxi's route through the city (image uv)
 uniform float uRouteN, uRouteP, uRouteK;
+// hero option A: words standing beyond the horizon, behind the sea and the city (uWordsK = 0 when off)
+uniform sampler2D uWords, uFront;
+uniform float uWordsK, uWordsDrop;
 vec2 faceUv(vec2 uv){ vec3 q = uHinv * vec3(uv, 1.0); return q.xy / q.z; }
 vec2 panelUv(vec2 f){ return (f - uPanel.xy) / uPanel.zw; }
 vec2 texUv(vec2 pu){ return (pu + uLedPad) / (1.0 + 2.0 * uLedPad); }
@@ -155,6 +158,16 @@ void main(){
   vec3 col = texture(uColor, uv, -0.6).rgb;
   if (uScreen > 0.5 && uPower > 0.001) col = srgb(lin(col) + emission(uv));
   if (uRouteK > 0.001) col = route(uv, col);
+  if (uWordsK > 0.001) {
+    // the words hang at the depth of the sky; whatever the ray meets that lies below the horizon stands in front
+    vec2 wuv = project(out_, 0.0) - vec2(0.0, uWordsDrop);
+    float w = texture(uWords, wuv).r * step(0.0, wuv.y) * step(wuv.y, 1.0);
+    float front = texture(uFront, uv).r;
+    float a = w * (1.0 - front) * uWordsK;
+    // lit a little more at the top than where they meet the horizon
+    float shade = mix(0.80, 1.0, smoothstep(0.42, 0.18, wuv.y));
+    col = mix(col, vec3(0.97, 0.96, 0.95) * shade, a);
+  }
   o = vec4(col, texture(uDepth, uv).r);
 }`;
 
@@ -211,6 +224,8 @@ const FS_COMP = COMMON + `
 uniform sampler2D uA, uB;
 uniform float uMix, uMode, uFade, uTime, uGrain, uSharpen, uScrimB, uScrimT, uScrimH, uScrimL;
 uniform vec2 uRes;
+// hero option D: a black frame with a word cut out of it, scaled about a point of the word (uKnockK = 0 when off)
+uniform sampler2D uKnock; uniform float uKnockK; uniform vec3 uKnockT;
 vec3 sharp(sampler2D t, vec2 uv){
   vec2 e = 1.0 / uRes;
   vec4 c4 = texture(t, uv); vec3 c = c4.rgb;
@@ -230,6 +245,12 @@ void main(){
   float tp = smoothstep(0.80, 1.0, vUv.y);
   float lf = pow(smoothstep(0.62, 0.0, vUv.x), 1.2);
   c = srgb(lin(c) * (1.0 - uScrimB * gb) * (1.0 - uScrimT * tp) * (1.0 - uScrimL * lf));
+  if (uKnockK > 0.001) {
+    vec2 sc = vec2(vUv.x, 1.0 - vUv.y);                       // frame position, top down, like the word's canvas
+    vec2 q = (sc - uKnockT.xy) / uKnockT.z + uKnockT.xy;
+    float m = (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) ? 0.0 : texture(uKnock, q).r;
+    c = mix(c, vec3(0.043, 0.043, 0.047), (1.0 - m) * uKnockK);
+  }
   // fine grain, strongest in the mid-tones, a new frame 24 times a second
   float f = floor(uTime * 24.0);
   float g = hash(vUv * uRes + f * 17.13) + hash(vUv * uRes * 1.37 - f * 9.7) - 1.0;
@@ -374,6 +395,11 @@ export class PhotoShot {
         s.gl.uniform1f(u.uHblur, g.hblur || 0); s.gl.uniform1f(u.uDots, sc.dots ?? 0.6);
         s.gl.uniform1f(u.uWipe, sc.wipe ?? 2.0);
       }
+      // hero option A: the words and the horizon line (every sampler points at something safe when off)
+      const wd = this.words;
+      s.gl.uniform1f(u.uWordsK, wd && wd.k > 0 ? wd.k : 0);
+      T('uWords', wd ? wd.tex : this.depth); T('uFront', wd ? wd.front : this.depth);
+      s.gl.uniform1f(u.uWordsDrop, wd ? wd.drop : 0);
       const rt = this.route;
       s.gl.uniform1f(u.uRouteK, rt && rt.k > 0 ? rt.k : 0);
       if (rt && rt.k > 0) {
@@ -439,10 +465,13 @@ export function softness(shot) {
   return Math.min(c.maxR || 0, (c.aperture || 0) * Math.abs((c.subject ?? 0.05) - c.focus));
 }
 
-export function composite(stage, a, b, { mix = 0, mode = 0, fade = 1, time = 0, grain = 0.0, sharpen = 0.35, scrimB = 0, scrimT = 0.35, scrimH = 0, scrimL = 0 }) {
+export function composite(stage, a, b, { mix = 0, mode = 0, fade = 1, time = 0, grain = 0.0, sharpen = 0.35, scrimB = 0, scrimT = 0.35, scrimH = 0, scrimL = 0, knock = null }) {
   const s = stage;
   s.draw(s.P.comp, null, (u, T) => {
     T('uA', a.tex); T('uB', (b || a).tex);
+    const kn = knock && knock.tex && knock.k > 0 ? knock : null;
+    T('uKnock', kn ? kn.tex : a.tex); s.gl.uniform1f(u.uKnockK, kn ? kn.k : 0);
+    if (kn) s.gl.uniform3f(u.uKnockT, kn.cx, kn.cy, kn.s);
     s.gl.uniform1f(u.uMix, mix); s.gl.uniform1f(u.uMode, mode); s.gl.uniform1f(u.uFade, fade);
     s.gl.uniform1f(u.uTime, time); s.gl.uniform1f(u.uGrain, grain); s.gl.uniform1f(u.uSharpen, sharpen); s.gl.uniform1f(u.uScrimB, scrimB); s.gl.uniform1f(u.uScrimT, scrimT); s.gl.uniform1f(u.uScrimH, scrimH); s.gl.uniform1f(u.uScrimL, scrimL); s.gl.uniform2f(u.uRes, s.W, s.H);
   });
