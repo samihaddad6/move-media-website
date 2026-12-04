@@ -85,7 +85,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* the content shrinks a little and dims as the panel closes */
 .menu.closing .menu-body, .menu.closing .menu-foot, .menu.closing .menu-top, .menu.closing .menu-tag { transform: scale(.94); opacity: .5; transition: transform .5s cubic-bezier(.55, 0, .7, .2), opacity .5s ease; }
 
-.menu-body { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: clamp(32px, 5vw, 96px); align-items: center; min-height: 0; padding: clamp(20px, 4vh, 48px) 0; }
+.menu-body { flex: 1 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: clamp(32px, 5vw, 96px); align-items: center; min-height: 0; padding: clamp(20px, 4vh, 48px) 0; }
 .menu-links { margin: 0; padding: 0; list-style: none; }
 .menu-links li { overflow: hidden; padding-bottom: 0.06em; }
 .menu-links a { display: flex; align-items: baseline; gap: clamp(14px, 1.6vw, 26px); font-weight: 700; font-size: clamp(44px, 6vw, 100px); line-height: 1.02; letter-spacing: -0.035em;
@@ -122,7 +122,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 @media (max-width: 860px) {
   .menu-body { grid-template-columns: 1fr; align-content: center; gap: 28px; }
   .menu-links a { font-size: clamp(38px, 10.5vw, 64px); }
-  .menu-pic { width: 52%; } .menu-pic + .menu-pic { width: 42%; }
+  .menu-pic { width: min(52%, 330px); } .menu-pic + .menu-pic { width: min(42%, 260px); }
   .menu-contact { flex-direction: column; gap: 4px; }
 }
 @media (max-height: 560px) and (orientation: landscape) { .menu-pics { display: none; } .menu-body { grid-template-columns: 1fr; } }
