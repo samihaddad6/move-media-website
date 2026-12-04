@@ -167,7 +167,7 @@ const openBtn = document.querySelector('[data-menu-open]');
 const closeBtn = document.querySelector('[data-menu-close]');
 function openMenu() {
   clearTimeout(closeTimer); menuOpen = true;
-  menu.hidden = false; openBtn.setAttribute('aria-expanded', 'true');
+  menu.classList.remove('closing'); menu.hidden = false; openBtn.setAttribute('aria-expanded', 'true');
   doc.style.overflow = 'hidden';   // touch devices have no Lenis to stop
   doc.classList.add('menu-is-open');
   menu.querySelectorAll('.pv-i').forEach((i) => { i.loading = 'eager'; });
@@ -177,10 +177,10 @@ function openMenu() {
 function closeMenu(go) {
   if (!menuOpen) return;
   menuOpen = false;
-  menu.classList.remove('open'); openBtn.setAttribute('aria-expanded', 'false');
+  menu.classList.remove('open'); menu.classList.add('closing'); openBtn.setAttribute('aria-expanded', 'false');
   doc.style.overflow = ''; doc.classList.remove('menu-is-open');
   motion?.lenis?.start();
-  closeTimer = setTimeout(() => { menu.hidden = true; if (!go) openBtn.focus(); }, 620);
+  closeTimer = setTimeout(() => { menu.hidden = true; menu.classList.remove('closing'); if (!go) openBtn.focus(); }, 620);
 }
 openBtn.addEventListener('click', openMenu);
 closeBtn.addEventListener('click', () => closeMenu());
@@ -193,9 +193,18 @@ menu.addEventListener('keydown', (e) => {
   }
 });
 menu.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => closeMenu(true)));
-// the picture beside the links follows the link under the pointer or the keyboard focus
-const pvs = [...menu.querySelectorAll('.pv-i')];
-const showPv = (i) => { pvs.forEach((p, n) => p.classList.toggle('on', n === i)); menu.querySelectorAll('[data-pv]').forEach((a) => a.classList.toggle('is-on', +a.dataset.pv === i)); };
+// the letter roll: each link's words are split into letters that slide up in turn on hover (a screen reader reads the word)
+menu.querySelectorAll('.menu-links .mt > span').forEach((w) => {
+  const label = w.textContent;
+  w.textContent = '';
+  const sr = document.createElement('span'); sr.className = 'sr'; sr.textContent = label;
+  const vis = document.createElement('span'); vis.setAttribute('aria-hidden', 'true');
+  [...label].forEach((c, i) => { const ch = document.createElement('span'); ch.className = 'ch'; ch.style.setProperty('--i', i); ch.textContent = c; vis.append(ch); });
+  w.append(sr, vis);
+});
+// the two pictures beside the links follow the link under the pointer or the keyboard focus
+const pics = [...menu.querySelectorAll('.menu-pic')].map((f) => [...f.querySelectorAll('.pv-i')]);
+const showPv = (i) => { pics.forEach((set) => set.forEach((p, n) => p.classList.toggle('on', n === i))); menu.querySelectorAll('[data-pv]').forEach((a) => a.classList.toggle('is-on', +a.dataset.pv === i)); };
 menu.querySelectorAll('[data-pv]').forEach((a) => { const i = +a.dataset.pv; a.addEventListener('mouseenter', () => showPv(i)); a.addEventListener('focus', () => showPv(i)); });
 menu.querySelector('.menu-links').addEventListener('mouseleave', () => menu.querySelectorAll('[data-pv]').forEach((a) => a.classList.remove('is-on')));
 
