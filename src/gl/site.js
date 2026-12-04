@@ -78,7 +78,8 @@ export async function prepare(onProgress) {
     step(loadImage(url(portrait ? 'city-tall-1200.jpg' : 'city-2560.jpg'))),
     step(loadImage(url(portrait ? 'city-tall-depth.png' : 'city-depth.png'))),
   ]);
-  const city = new PhotoShot(stage, { color: cc, depth: cd, name: 'city', focal: portrait ? [0.5, 0.5] : [1, 0.5] });
+  // on a phone the opening keeps the top of the picture (more sky above the horizon, so the words clear the bar)
+  const city = new PhotoShot(stage, { color: cc, depth: cd, name: 'city', focal: portrait ? [0.5, 0.12] : [1, 0.5] });
   city.cam.maxDepth = 0.62;   // the nearest thing in each picture: the lens never gathers further than it needs
   // the opening: Beirut inside the word MOVE, a flight into the O, then the words rise from beyond the horizon
   const hero = 'ad';
@@ -160,6 +161,15 @@ export function run(film, { lenisRaf } = {}) {
     let fs = 200;
     const widest = () => Math.max(...lines.map((l) => x.measureText(l).width));
     for (let i = 0; i < 3; i++) { x.font = FONT(fs); spaced(x, fs, -0.035); fs *= (fit[0] * cw * (portrait ? 0.84 : 0.86)) / widest(); }
+    // the whole block (the small line included) must stay below the bar at the top of the screen: on a short
+    // phone screen the words get a little smaller rather than run into the logo and the menu
+    const limit = (off[1] + (Math.min(130, innerHeight * 0.16) / innerHeight) * fit[1] / 1.04) * ch;
+    for (let i = 0; i < 3; i++) {
+      const b = wd.horizon * ch + fs * 0.11, sfi = Math.max(fs * 0.14, fit[0] * cw * 0.05);
+      const topOf = b - (lines.length - 1) * fs * 0.9 - fs * 0.86 - sfi;
+      if (topOf >= limit) break;
+      fs *= Math.max(0.5, (b - limit) / (b - topOf));
+    }
     x.font = FONT(fs); spaced(x, fs, -0.035);
     const left = (off[0] + fit[0] * (portrait ? 0.07 : 0.075)) * cw, base = wd.horizon * ch + fs * 0.11, lh = fs * 0.9;
     lines.forEach((l, i) => x.fillText(l, left, base - (lines.length - 1 - i) * lh));
@@ -174,7 +184,7 @@ export function run(film, { lenisRaf } = {}) {
   const knock = { tex: null, k: 0, cx: 0.5, cy: 0.5, s: 1, o: [0.5, 0.5] };
   film.knock = knock;
   const drawKnock = () => {
-    const cw = Math.min(2560, Math.round(innerWidth * Math.min(2, devicePixelRatio || 1))), ch = Math.round(cw * innerHeight / innerWidth);
+    const cw = Math.min(2560, Math.round(innerWidth * Math.min(3, devicePixelRatio || 1))), ch = Math.round(cw * innerHeight / innerWidth);
     const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
     const x = cv.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, cw, ch); x.fillStyle = '#fff';
     // on a phone the word stands on two lines (MO over VE), so its letters stay huge
