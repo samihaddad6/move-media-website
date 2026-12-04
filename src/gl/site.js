@@ -79,8 +79,9 @@ export async function prepare(onProgress) {
   const city = new PhotoShot(stage, { color: cc, depth: cd, name: 'city', focal: portrait ? [0.5, 0.5] : [1, 0.5] });
   city.cam.maxDepth = 0.62;   // the nearest thing in each picture: the lens never gathers further than it needs
   // hero preview options (?hero=a or ?hero=d), shown only on the version 4 link while Sami chooses
-  const hero = ['a', 'd'].includes(Q.get('hero')) ? Q.get('hero') : null;
-  if (hero === 'a') {
+  // ad: D's window plays by itself as the page opens, then A's words rise and stay
+  const hero = ['a', 'd', 'ad'].includes(Q.get('hero')) ? Q.get('hero') : null;
+  if (hero === 'a' || hero === 'ad') {
     const fr = await loadImage(url(portrait ? 'city-tall-front.png' : 'city-front.png'));
     city.words = { tex: null, front: stage.texture(fr), k: 0, drop: 0.3, horizon: portrait ? 0.387 : 0.4 };
   }
@@ -142,6 +143,7 @@ export function run(film, { lenisRaf } = {}) {
   const heroText = $('.hero-text'), heroH1 = $('.hero h1');
   // hero preview options: A, the words beyond the horizon; D, a window into Beirut through the word MOVE
   if (film.hero) doc.classList.add('hero-' + film.hero);
+  if (film.hero === 'ad') doc.classList.add('hero-a');
   const FONT = (px) => `700 ${px.toFixed(1)}px "Inter Display", system-ui, sans-serif`;
   const spaced = (x, px, em) => { if ('letterSpacing' in x) x.letterSpacing = `${(px * em).toFixed(2)}px`; };
   const drawWords = () => {
@@ -199,7 +201,7 @@ export function run(film, { lenisRaf } = {}) {
     if (knock.tex) stage.update(knock.tex, cv); else knock.tex = stage.texture(cv, { mip: true });
     film.wordsV = (film.wordsV || 0) + 1;
   };
-  const drawHero = () => { if (film.hero === 'a') drawWords(); if (film.hero === 'd') drawKnock(); };
+  const drawHero = () => { if (film.shots.city.words) drawWords(); if (film.hero === 'd' || film.hero === 'ad') drawKnock(); };
   if (film.hero) { drawHero(); document.fonts?.ready.then(drawHero); addEventListener('resize', () => setTimeout(drawHero, 60)); }
   let heroIn = null;
   // where the screen settles in the roof close-up: higher on wide screens, so the title below it has the dark roof to itself
@@ -257,11 +259,23 @@ export function run(film, { lenisRaf } = {}) {
       const o = clamp(y / geo.hero.h), auto = inout(clamp(t / 16));
       Object.assign(city.cam, cityCam, { dolly: 0.03 * auto + 0.10 * o, zoom: 1.035 + 0.012 * auto + 0.05 * o });
       reveal(t1, 0); reveal(t2, 0);
-      if (heroIn === null && heroH1?.classList.contains('in')) heroIn = t;
+      if (heroIn === null && heroH1?.classList.contains('in')) { heroIn = t; film.animUntil = t + 9; }
       if (film.hero === 'a' && city.words) {
         // the words rise from beyond the horizon as the page opens, and sink behind the city with the scroll
         const rise = heroIn === null ? 0 : inout(clamp((t - heroIn - 0.1) / 2.2));
         const dm = city.words.dropMax || 0.34;
+        city.words.k = 1; city.words.drop = (1 - rise) * dm + dm * inout(clamp((y - vh * 0.15) / (geo.hero.h - vh * 0.15)));
+      }
+      if (film.hero === 'ad') {
+        // the opening plays by itself: MOVE holds a moment, the camera flies slowly into the ring of the O while
+        // the city inside pulls back to the full view, the black frame lets go, and the words rise from beyond the horizon
+        const ti = heroIn === null ? 0 : t - heroIn;
+        const fly = inout(clamp((ti - 1.0) / 4.6));
+        film.knock.k = 1 - smooth(clamp((ti - 4.3) / 0.6));
+        film.knock.s = Math.exp(fly * Math.log(60)) * (1 + 0.04 * (1 - inout(clamp(ti / 1.8))));
+        film.knock.cx = film.knock.o[0]; film.knock.cy = film.knock.o[1];
+        Object.assign(city.cam, { zoom: 1.035 + 0.012 * auto + 0.05 * o + 0.32 * (1 - fly) });
+        const dm = city.words.dropMax || 0.34, rise = inout(clamp((ti - 4.4) / 2.4));
         city.words.k = 1; city.words.drop = (1 - rise) * dm + dm * inout(clamp((y - vh * 0.15) / (geo.hero.h - vh * 0.15)));
       }
       if (film.hero === 'd') {
@@ -409,7 +423,7 @@ export function run(film, { lenisRaf } = {}) {
     const t = (now - t0) / 1000, y = Math.round(scrollY);
     const clock = film.taxiReady ? loopAt(t) : { index: 0, k: 0 };
     const vid = film.video && !film.video.paused ? Math.floor(film.video.currentTime * 30) : -1;
-    const key = `${y}|${t < 16.5 ? Math.round(t * 60) : 'r'}|${clock.index}|${Math.round(clock.k * 8)}|${vid}|${film.ready}|${film.taxiReady}|${film.sharpened}|${film.wordsV || 0}|${innerWidth}x${innerHeight}`;
+    const key = `${y}|${t < Math.max(16.5, film.animUntil || 0) ? Math.round(t * 60) : 'r'}|${clock.index}|${Math.round(clock.k * 8)}|${vid}|${film.ready}|${film.taxiReady}|${film.sharpened}|${film.wordsV || 0}|${innerWidth}x${innerHeight}`;
     const dt = now - last; last = now;
     if (key === lastKey) { if (dt > 4 && dt < 200) base += (dt - base) * 0.05; return; }   // the display's own pace, measured on idle frames
     lastKey = key;

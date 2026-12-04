@@ -34,7 +34,7 @@ export function start({ reduced, film = false }) {
   /* opening: a slow push-in, like a camera on a slider; the line and the cue let go */
   if (!film) gsap.to('.hero-media', { scale: 1.08, yPercent: 3, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
   // (the hero preview options drive the headline themselves)
-  if (!(film && /[?&]hero=[ad]\b/.test(location.search))) gsap.fromTo(['.hero-text', '.hero-cap'], { opacity: 1, y: 0 }, { opacity: 0, y: -12, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: '22% top', scrub: true } });
+  if (!(film && /[?&]hero=(a|d|ad)\b/.test(location.search))) gsap.fromTo(['.hero-text', '.hero-cap'], { opacity: 1, y: 0 }, { opacity: 0, y: -12, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: '22% top', scrub: true } });
   const drift = $('.drift');
   if (!film) new IntersectionObserver(([e]) => { drift.style.animationPlayState = e.isIntersecting ? 'running' : 'paused'; }).observe($('.hero'));
 
