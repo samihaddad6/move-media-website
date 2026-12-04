@@ -1,4 +1,5 @@
 // First-screen code only: loader, header, menu, form, clocks and video. The scroll scenes load after.
+import symbolBlack from './media4/symbol-black.svg';
 import './style.css';
 import webm720 from './video/traffic-720.webm';
 import mp4720 from './video/traffic-720.mp4';
@@ -167,20 +168,23 @@ const openBtn = document.querySelector('[data-menu-open]');
 const closeBtn = document.querySelector('[data-menu-close]');
 function openMenu() {
   clearTimeout(closeTimer); menuOpen = true;
-  menu.hidden = false; openBtn.setAttribute('aria-expanded', 'true');
+  // the panel grows out of the Menu button, wherever it sits
+  const b = openBtn.getBoundingClientRect();
+  menu.style.setProperty('--cx', `${Math.round(b.left + b.width / 2)}px`); menu.style.setProperty('--cy', `${Math.round(b.top + b.height / 2)}px`);
+  menu.querySelectorAll('.menu-links a').forEach((a) => { a.classList.remove('lit'); a.querySelectorAll('.mq, .mq-in').forEach((e) => { e.style.transition = 'none'; e.style.transform = ''; }); });
+  menu.classList.remove('closing'); menu.hidden = false; openBtn.setAttribute('aria-expanded', 'true');
   doc.style.overflow = 'hidden';   // touch devices have no Lenis to stop
   doc.classList.add('menu-is-open');
-  menu.querySelectorAll('.pv-i').forEach((i) => { i.loading = 'eager'; });
   requestAnimationFrame(() => requestAnimationFrame(() => menu.classList.add('open')));
   motion?.lenis?.stop(); closeBtn.focus();
 }
 function closeMenu(go) {
   if (!menuOpen) return;
   menuOpen = false;
-  menu.classList.remove('open'); openBtn.setAttribute('aria-expanded', 'false');
+  menu.classList.remove('open'); menu.classList.add('closing'); openBtn.setAttribute('aria-expanded', 'false');
   doc.style.overflow = ''; doc.classList.remove('menu-is-open');
   motion?.lenis?.start();
-  closeTimer = setTimeout(() => { menu.hidden = true; if (!go) openBtn.focus(); }, 620);
+  closeTimer = setTimeout(() => { menu.hidden = true; menu.classList.remove('closing'); if (!go) openBtn.focus(); }, 620);
 }
 openBtn.addEventListener('click', openMenu);
 closeBtn.addEventListener('click', () => closeMenu());
@@ -193,11 +197,37 @@ menu.addEventListener('keydown', (e) => {
   }
 });
 menu.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => closeMenu(true)));
-// the picture beside the links follows the link under the pointer or the keyboard focus
-const pvs = [...menu.querySelectorAll('.pv-i')];
-const showPv = (i) => { pvs.forEach((p, n) => p.classList.toggle('on', n === i)); menu.querySelectorAll('[data-pv]').forEach((a) => a.classList.toggle('is-on', +a.dataset.pv === i)); };
-menu.querySelectorAll('[data-pv]').forEach((a) => { const i = +a.dataset.pv; a.addEventListener('mouseenter', () => showPv(i)); a.addEventListener('focus', () => showPv(i)); });
-menu.querySelector('.menu-links').addEventListener('mouseleave', () => menu.querySelectorAll('[data-pv]').forEach((a) => a.classList.remove('is-on')));
+// each row: the hairline and the word arrive in turn, and a lit band runs the word past like a rooftop screen
+menu.querySelectorAll('.menu-links li').forEach((li, n) => li.style.setProperty('--d', `${(0.38 + n * 0.07).toFixed(2)}s`));
+const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+menu.querySelectorAll('.menu-links a').forEach((a) => {
+  const label = a.querySelector('.ml').textContent;
+  const mq = document.createElement('span'); mq.className = 'mq'; mq.setAttribute('aria-hidden', 'true');
+  const inner = document.createElement('span'); inner.className = 'mq-in';
+  const track = document.createElement('span'); track.className = 'mq-track';
+  // enough repeats to cover twice the widest row, so the loop at half its length is seamless
+  for (let k = 0; k < 12; k++) {
+    const w = document.createElement('span'); w.textContent = label;
+    const sym = document.createElement('img'); sym.src = symbolBlack; sym.alt = '';
+    track.append(w, sym);
+  }
+  inner.append(track); mq.append(inner); a.append(mq);
+  if (!fine) {
+    // on a touch screen the tapped row lights up from below while the menu closes
+    a.addEventListener('pointerdown', () => { mq.style.transition = inner.style.transition = 'transform .45s cubic-bezier(.76, 0, .24, 1)'; mq.style.transform = inner.style.transform = 'none'; a.classList.add('lit'); });
+    return;
+  }
+  // the band comes in from the edge the pointer crossed, and leaves through the edge it crosses on the way out
+  const edge = (e) => { const r = a.getBoundingClientRect(); return e.clientY - r.top < r.height / 2 ? -1 : 1; };
+  const place = (d, animate) => {
+    const t = animate ? 'transform .55s cubic-bezier(.76, 0, .24, 1)' : 'none';
+    mq.style.transition = t; inner.style.transition = t;
+    mq.style.transform = d ? `translate3d(0, ${d * 101}%, 0)` : 'none';
+    inner.style.transform = d ? `translate3d(0, ${-d * 101}%, 0)` : 'none';
+  };
+  a.addEventListener('mouseenter', (e) => { place(edge(e), false); mq.getBoundingClientRect(); place(0, true); a.classList.add('lit'); });
+  a.addEventListener('mouseleave', (e) => { place(edge(e), true); setTimeout(() => { if (!a.matches(':hover')) a.classList.remove('lit'); }, 600); });
+});
 
 /* ---------- anchor links go through the smooth scroll when it runs ---------- */
 document.addEventListener('click', (e) => {
