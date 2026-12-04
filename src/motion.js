@@ -6,6 +6,8 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 import { roller } from './roll.js';
 gsap.registerPlugin(ScrollTrigger, SplitText);
+import coastClip from './media4/coast-highway-720.mp4';
+import coastPoster from './media4/coast-poster.jpg';
 
 export let lenis = null;
 const $ = (s, r = document) => r.querySelector(s);
@@ -90,6 +92,8 @@ export function start({ reduced, film = false }) {
     const kv = $('.k-film video');
     if (kv) {
       let seen = false;
+      // the clip and its still are only fetched as Coverage comes near, so they never slow the opening down
+      new IntersectionObserver(([e]) => { if (e.isIntersecting && !kv.src) { kv.poster = coastPoster; kv.preload = 'metadata'; kv.src = coastClip; } }, { rootMargin: '150% 0px' }).observe(kv);
       new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) kv.play().catch(() => {}); else kv.pause(); }, { rootMargin: '20% 0px' }).observe(kv);
       const retry = () => { if (seen && kv.paused) kv.play().catch(() => {}); };
       ['pointerdown', 'touchstart', 'keydown', 'wheel'].forEach((e) => addEventListener(e, retry, { passive: true }));
