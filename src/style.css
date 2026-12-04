@@ -382,8 +382,12 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .c1, .c2, .c3, .c4 { grid-row: auto; }
   .c1 { grid-column: 1 / -1; } .c2 { grid-column: 2 / -1; margin-top: 9vh; }
   .c3 { grid-column: 1 / span 4; margin-top: 9vh; } .c4 { grid-column: 2 / -1; margin-top: 9vh; }
-  .k1 { width: 50vw; left: calc(50% - 20vw); top: calc(50% - 30vh); } .k2 { width: 48vw; left: calc(50% + 22vw); top: calc(50% - 17vh); }
-  .k3 { width: 32vw; left: calc(50% - 24vw); top: calc(50% + 31vh); } .k4 { width: 40vw; left: calc(50% + 24vw); top: calc(50% + 25vh); }
+  /* on a phone the four pictures stand as a clean square grid round the title: equal squares, mirrored left
+     and right, two above and two below, clear of the words (they drift apart symmetrically, see motion.js) */
+  .k1, .k2, .k3, .k4 { width: min(36vw, 200px); }
+  .k img, .k video { aspect-ratio: 1; object-fit: cover; height: auto; }
+  .k1 { left: calc(50% - min(21vw, 116px)); top: calc(50% - 24vh); } .k2 { left: calc(50% + min(21vw, 116px)); top: calc(50% - 24vh); }
+  .k3 { left: calc(50% - min(21vw, 116px)); top: calc(50% + 24vh); } .k4 { left: calc(50% + min(21vw, 116px)); top: calc(50% + 24vh); }
   .figures { flex-direction: column; gap: 22px; }
   .foot-mark { top: 26%; }
   .foot-row { grid-template-columns: 1fr 1fr; gap: 24px 16px; }

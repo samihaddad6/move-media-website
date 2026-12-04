@@ -49,14 +49,16 @@ export function supported() {
   try { const c = document.createElement('canvas').getContext('webgl2'); return !!c; } catch (e) { return false; }
 }
 
+// Only a genuinely weak graphics chip gets the lighter film. A phone or tablet with a capable chip (an iPhone,
+// a recent Android) draws at full sharpness: drawing at a fraction of the screen made the opening and its words
+// blurry on phones. The adaptive quality below still steps down a little if frames run long.
 function weakGpu(Q) {
   if (Q.has('weak')) return true;
-  if (Q.has('capture')) return false;
-  const touch = matchMedia('(pointer: coarse)').matches;
+  if (Q.has('capture') || Q.has('strong')) return false;
   const c = document.createElement('canvas').getContext('webgl2');
   const ext = c && c.getExtension('WEBGL_debug_renderer_info');
   const r = ext ? c.getParameter(ext.UNMASKED_RENDERER_WEBGL) : '';
-  return touch || /intel(?!.*(iris xe|arc))|mali|adreno [1-5]|swiftshader|llvmpipe/i.test(r);
+  return /intel(?!.*(iris xe|arc))|mali-[gt][0-6]\d\b|mali-4|adreno \(tm\) [1-5]\d\d|adreno [1-5]\d\d|powervr|swiftshader|llvmpipe/i.test(r);
 }
 
 /* Prepares everything the opening needs (with real progress for the loader), then the rest in the background. */

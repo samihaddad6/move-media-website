@@ -85,9 +85,16 @@ export function start({ reduced, film = false }) {
   const ks = $$('.k');
   if (ks.length) {
     const tl = gsap.timeline({ scrollTrigger: { trigger: '.constellation', start: 'top top', end: 'bottom bottom', scrub: true, invalidateOnRefresh: true } });
-    ks.forEach((k) => {
+    // on a phone the four squares drift apart symmetrically (the top pair up, the bottom pair down, each a little
+    // outward) at one speed, so they never cross; on wider screens each keeps its own direction and speed
+    const narrow = () => innerWidth <= 700;
+    const PHONE = [[-0.22, -1], [0.22, -1], [-0.22, 1], [0.22, 1]];
+    ks.forEach((k, i) => {
       const [dx, dy] = k.dataset.k.split(',').map(Number), sp = parseFloat(k.dataset.ks || '1');
-      tl.fromTo(k, { x: 0, y: 0, scale: 0.94 }, { x: () => dx * innerWidth * 0.44 * sp, y: () => dy * innerHeight * 0.52 * sp, scale: 1.0 + 0.62 * sp, ease: 'power1.in', duration: 1 }, 0);
+      tl.fromTo(k, { x: 0, y: 0, scale: 0.94 }, {
+        x: () => (narrow() ? PHONE[i][0] * innerWidth : dx * innerWidth * 0.44 * sp),
+        y: () => (narrow() ? PHONE[i][1] * innerHeight * 0.42 : dy * innerHeight * 0.52 * sp),
+        scale: () => (narrow() ? 1.3 : 1.0 + 0.62 * sp), ease: 'power1.in', duration: 1 }, 0);
     });
     tl.fromTo('.constellation .display', { scale: 1 }, { scale: 1.06, ease: 'none', duration: 1 }, 0);
     const kv = $('.k-film video');
