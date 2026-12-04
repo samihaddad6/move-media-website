@@ -429,6 +429,14 @@ video.film-src { position: fixed; inset: 0; width: 100%; height: 100%; object-fi
 .gl .hero-media, .gl .taxi-frame, .gl .about .grow, .gl .how-city, .gl .how-shot, .gl .foot-media { display: none; }
 .gl .hero::after, .gl .taxi-pin::after, .gl .how-stage::after, .gl .about::before, .gl .foot::after { display: none; }
 .gl .hero { height: 150svh; }
+/* hero preview options (version 4 link with ?hero=a or ?hero=d) */
+.hero-a .hero-text { width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }   /* the words are drawn in the film; the headline stays for screen readers */
+.gl.hero-d .hero { height: 260svh; }
+.gl.hero-a .hero { height: 210svh; }
+.hero-d .hero h1 { font-size: clamp(44px, 6.2vw, 104px); line-height: 0.95; letter-spacing: -0.035em; }
+.hero-d .hero h1 .ln > span { transition: none !important; }
+.hero-d .hero-text { visibility: hidden; }
+.gl.hero-d .hero-text { bottom: clamp(120px, 17vh, 180px); }
 .gl .hero-text { position: fixed; }
 .gl .taxi { height: 680vh; }
 .gl .taxi-text { text-shadow: 0 1px 18px rgba(11, 11, 12, 0.5); visibility: hidden; }
