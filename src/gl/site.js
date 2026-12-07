@@ -81,11 +81,11 @@ export async function prepare(onProgress) {
   // on a phone the opening keeps the top of the picture (more sky above the horizon, so the words clear the bar)
   const city = new PhotoShot(stage, { color: cc, depth: cd, name: 'city', focal: portrait ? [0.5, 0.12] : [1, 0.5] });
   city.cam.maxDepth = 0.62;   // the nearest thing in each picture: the lens never gathers further than it needs
-  // the opening: Beirut inside the word MOVE, a flight into the O, then the words rise from beyond the horizon
+  // the opening: Beirut inside the word MOVE, a flight into the O, then the words rise out of the sea
   const hero = 'ad';
   {
     const fr = await loadImage(url(portrait ? 'city-tall-front.png' : 'city-front.png'));
-    city.words = { tex: null, front: stage.texture(fr), k: 0, drop: 0.3, horizon: portrait ? 0.387 : 0.4 };
+    city.words = { tex: null, front: stage.texture(fr, { mip: false }), k: 0, drop: 0.3, water: portrait ? 0.472 : 0.466 };
   }
   const film = { stage, portrait, capture, hero, shots: { city }, ready: false };
   // the rest
@@ -143,7 +143,7 @@ export function run(film, { lenisRaf } = {}) {
   const el = { hero: $('.hero'), taxi: $('.taxi'), about: $('.about'), how: $('.how'), foot: $('.foot') };
   const t1 = $('.taxi-text.t1'), t2 = $('.taxi-text.t2'), aboutHead = $('.about-head');
   const heroText = $('.hero-text'), heroH1 = $('.hero h1');
-  // the opening: D, a window into Beirut through the word MOVE, plays by itself; then A, the words beyond the horizon
+  // the opening: D, a window into Beirut through the word MOVE, plays by itself; then A, the words rising out of the sea
   if (film.hero) doc.classList.add('hero-' + film.hero);
   if (film.hero === 'ad') doc.classList.add('hero-a');
   const FONT = (px) => `700 ${px.toFixed(1)}px "Inter Display", system-ui, sans-serif`;
@@ -156,7 +156,7 @@ export function run(film, { lenisRaf } = {}) {
     const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
     const x = cv.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, cw, ch); x.fillStyle = '#fff';
     // on a phone the big words stand on two lines, so they stay huge on a narrow screen
-    const lines = portrait ? ['on the', 'move.'] : ['on the move.'], small = 'Digital advertising';
+    const lines = portrait ? ['on the', 'move'] : ['on the move'], small = 'Digital advertising';
     // the widest line fills most of what the visitor sees across
     let fs = 200;
     const widest = () => Math.max(...lines.map((l) => x.measureText(l).width));
@@ -165,19 +165,19 @@ export function run(film, { lenisRaf } = {}) {
     // phone screen the words get a little smaller rather than run into the logo and the menu
     const limit = (off[1] + (Math.min(130, innerHeight * 0.16) / innerHeight) * fit[1] / 1.04) * ch;
     for (let i = 0; i < 3; i++) {
-      const b = wd.horizon * ch + fs * 0.11, sfi = Math.max(fs * 0.14, fit[0] * cw * 0.05);
+      const b = wd.water * ch + fs * 0.11, sfi = Math.max(fs * 0.14, fit[0] * cw * 0.05);
       const topOf = b - (lines.length - 1) * fs * 0.9 - fs * 0.86 - sfi;
       if (topOf >= limit) break;
       fs *= Math.max(0.5, (b - limit) / (b - topOf));
     }
     x.font = FONT(fs); spaced(x, fs, -0.035);
-    const left = (off[0] + fit[0] * (portrait ? 0.07 : 0.075)) * cw, base = wd.horizon * ch + fs * 0.11, lh = fs * 0.9;
+    const left = (off[0] + fit[0] * (portrait ? 0.07 : 0.075)) * cw, base = wd.water * ch + fs * 0.11, lh = fs * 0.9;
     lines.forEach((l, i) => x.fillText(l, left, base - (lines.length - 1 - i) * lh));
     const top = base - (lines.length - 1) * lh;
     const sf = Math.max(fs * 0.14, fit[0] * cw * 0.05); x.font = FONT(sf); spaced(x, sf, -0.02);
     x.fillText(small, left + fs * 0.03, top - fs * 0.86);
-    // how far the words must sink to be gone behind the horizon, the small line included
-    wd.dropMax = wd.horizon - (top - fs * 0.86 - sf) / ch + 0.02;
+    // how far the words must sink to be gone under the water, the small line included
+    wd.dropMax = wd.water - (top - fs * 0.86 - sf) / ch + 0.02;
     if (wd.tex) stage.update(wd.tex, cv); else wd.tex = stage.texture(cv, { mip: true });
     film.wordsV = (film.wordsV || 0) + 1;
   };
@@ -273,7 +273,7 @@ export function run(film, { lenisRaf } = {}) {
       if (heroIn === null && heroH1?.classList.contains('in')) { heroIn = t; film.animUntil = t + 9; }
       if (film.hero === 'ad') {
         // the opening plays by itself: MOVE holds a moment, the camera flies slowly into the ring of the O while
-        // the city inside pulls back to the full view, the black frame lets go, and the words rise from beyond the horizon
+        // the city inside pulls back to the full view, the black frame lets go, and the words rise out of the sea
         const ti = heroIn === null ? 0 : t - heroIn;
         const fly = inout(clamp((ti - 1.0) / 4.6));
         film.knock.k = 1 - smooth(clamp((ti - 4.3) / 0.6));

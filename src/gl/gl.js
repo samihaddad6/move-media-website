@@ -38,9 +38,9 @@ uniform vec4 uSpill;
 uniform float uWipe;         // 0..1: how far down the face the rows are lit
 uniform vec2 uRoute[8];      // a taxi's route through the city (image uv)
 uniform float uRouteN, uRouteP, uRouteK;
-// hero option A: words standing beyond the horizon, behind the sea and the city (uWordsK = 0 when off)
+// the opening's words: standing in the sea, behind the city (uWordsK = 0 when off)
 uniform sampler2D uWords, uFront;
-uniform float uWordsK, uWordsDrop;
+uniform float uWordsK, uWordsDrop, uWater;
 vec2 faceUv(vec2 uv){ vec3 q = uHinv * vec3(uv, 1.0); return q.xy / q.z; }
 vec2 panelUv(vec2 f){ return (f - uPanel.xy) / uPanel.zw; }
 vec2 texUv(vec2 pu){ return (pu + uLedPad) / (1.0 + 2.0 * uLedPad); }
@@ -159,16 +159,28 @@ void main(){
   if (uScreen > 0.5 && uPower > 0.001) col = srgb(lin(col) + emission(uv));
   if (uRouteK > 0.001) col = route(uv, col);
   if (uWordsK > 0.001) {
-    // the words hang at the depth of the sky; whatever the ray meets that lies below the horizon stands in front
-    // the horizon is as far away as the sky, so it is read at the same place as the words (not where the stepped
-    // depth ray lands, which made the edge ragged)
+    // the words stand in the sea: the water is behind them, the city in front of them, and below the waterline
+    // they are under the surface (so they rise out of the sea and sink back into it). Everything is read at the
+    // depth of the far water, where the words are, so the edges stay clean (the stepped depth ray made them ragged)
     vec2 far_ = project(out_, 0.0), wuv = far_ - vec2(0.0, uWordsDrop);
+    float city = texture(uFront, far_).r;
     float w = texture(uWords, wuv).r * step(0.0, wuv.y) * step(wuv.y, 1.0);
-    float front = texture(uFront, far_).r;
-    float a = w * (1.0 - front) * uWordsK;
-    // lit a little more at the top than where they meet the horizon
-    float shade = mix(0.80, 1.0, smoothstep(0.42, 0.18, wuv.y));
-    col = mix(col, vec3(0.97, 0.96, 0.95) * shade, a);
+    // the letters meet the surface softly, not with a cut
+    float above = smoothstep(uWater + 0.0015, uWater - 0.0035, far_.y);
+    float a = w * above * (1.0 - city) * uWordsK;
+    // a little darker and hazier close to the water, as far things are
+    float shade = mix(0.74, 1.0, smoothstep(uWater, uWater - 0.14, far_.y));
+    vec3 ink = vec3(0.97, 0.96, 0.95) * shade;
+    // their reflection on the water below them: faint, soft and broken by the small waves
+    float below = far_.y - uWater;
+    if (below > 0.0 && below < 0.04) {
+      float wave = sin(far_.y * 1400.0 + sin(far_.x * 37.0) * 2.0) * 0.0016;
+      vec2 r = vec2(far_.x + wave, uWater - below * 1.15) - vec2(0.0, uWordsDrop);
+      float rw = texture(uWords, r, 2.2).r * step(0.0, r.y) * step(r.y, 1.0);
+      float ra = rw * (1.0 - city) * uWordsK * 0.17 * smoothstep(0.04, 0.0, below);
+      col = mix(col, ink * 0.62, ra);
+    }
+    col = mix(col, ink, a);
   }
   o = vec4(col, texture(uDepth, uv).r);
 }`;
@@ -402,6 +414,7 @@ export class PhotoShot {
       s.gl.uniform1f(u.uWordsK, wd && wd.k > 0 ? wd.k : 0);
       T('uWords', wd ? wd.tex : this.depth); T('uFront', wd ? wd.front : this.depth);
       s.gl.uniform1f(u.uWordsDrop, wd ? wd.drop : 0);
+      s.gl.uniform1f(u.uWater, wd ? wd.water : 0.5);
       const rt = this.route;
       s.gl.uniform1f(u.uRouteK, rt && rt.k > 0 ? rt.k : 0);
       if (rt && rt.k > 0) {
