@@ -180,7 +180,10 @@ void main(){
       float ra = rw * (1.0 - city) * uWordsK * 0.17 * smoothstep(0.04, 0.0, below);
       col = mix(col, ink * 0.62, ra);
     }
-    col = mix(col, ink, a);
+    // the lights of the port and the city that stand in front of the words glow over them
+    vec3 lit_ = col * smoothstep(0.28, 0.75, dot(col, vec3(0.3, 0.59, 0.11)));
+    vec3 over = 1.0 - (1.0 - ink) * (1.0 - lit_);
+    col = mix(col, over, a);
   }
   o = vec4(col, texture(uDepth, uv).r);
 }`;
