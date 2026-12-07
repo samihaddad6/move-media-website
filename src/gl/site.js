@@ -85,7 +85,7 @@ export async function prepare(onProgress) {
   const hero = 'ad';
   {
     const fr = await loadImage(url(portrait ? 'city-tall-front.png' : 'city-front.png'));
-    city.words = { tex: null, front: stage.texture(fr, { mip: false }), k: 0, drop: 0.3, water: portrait ? 0.472 : 0.466 };
+    city.words = { tex: null, front: stage.texture(fr, { mip: false }), k: 0, drop: 0.3, water: portrait ? 0.506 : 0.474 };
   }
   const film = { stage, portrait, capture, hero, shots: { city }, ready: false };
   // the rest
@@ -229,7 +229,8 @@ export function run(film, { lenisRaf } = {}) {
   document.fonts?.ready.then(measure);
   new ResizeObserver(() => measure()).observe(document.body);
 
-  const portAt = portrait ? [0.2953, 0.5118] : [0.7798, 0.5118];
+  // (the wide picture has its coast straightened, see tools/flatten_coast.py, which moved the port up a little)
+  const portAt = portrait ? [0.2953, 0.5118] : [0.7798, 0.4748];
   const routePts = portrait
     ? [[0.2953, 0.5118], [0.3826, 0.5125], [0.5023, 0.5186], [0.5420, 0.5800], [0.6400, 0.6100], [0.7284, 0.6300]]
     : [[0.7798, 0.5118], [0.6707, 0.5055], [0.5500, 0.5600], [0.4197, 0.5906], [0.3000, 0.6400], [0.1889, 0.6801]];
