@@ -428,3 +428,5 @@ html:not(.gl) .cards .who-pic picture, html:not(.gl) .cards .who-pic .vid { posi
 html:not(.gl) .cards .who-name { font-size: clamp(24px, 2.2vw, 36px); }
 html:not(.gl) .fig strong { color: var(--ink); }
 @media (max-width: 700px) { html:not(.gl) .gal, html:not(.gl) .duo { grid-template-columns: 1fr; } }
+/* the photographs drift between the title and the running foot, never over the foot */
+.gl .gal { bottom: 64px; overflow: hidden; }
