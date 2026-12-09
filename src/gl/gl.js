@@ -428,7 +428,7 @@ export class PhotoShot {
       const fit = va > ia ? [1, ia / va] : [va / ia, 1], off = [(1 - fit[0]) * this.focal[0], (1 - fit[1]) * this.focal[1]];
       const toK = c.toK || 0, to = c.to || [0.5, 0.5];
       const tgt = [off[0] + to[0] * fit[0], off[1] + to[1] * fit[1]];
-      s.gl.uniform2f(u.uZoomTo, c.at[0] + (tgt[0] - c.at[0]) * toK, c.at[1] + (tgt[1] - c.at[1]) * toK);
+      s.gl.uniform2f(u.uZoomTo, c.at[0] + (tgt[0] - c.at[0]) * toK + (c.shift ? c.shift[0] : 0), c.at[1] + (tgt[1] - c.at[1]) * toK + (c.shift ? c.shift[1] : 0));
       s.gl.uniform3f(u.uCam, c.x, c.y, c.dolly); s.gl.uniform1f(u.uPivot, c.pivot);
       s.gl.uniform1f(u.uSteps, Math.round((s.weak ? 12 : 22) * (c.steps || 1)));
     });

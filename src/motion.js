@@ -5,7 +5,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 import { roller } from './roll.js';
-import { howState, DIR } from './how-state.js';
+import { howState } from './how-state.js';
 gsap.registerPlugin(ScrollTrigger, SplitText);
 
 export let lenis = null;
@@ -80,8 +80,8 @@ export function start({ reduced, film = false }) {
   /* the route draws itself, once, as one thin line */
   gsap.to('.route-line', { strokeDashoffset: 0, duration: 1.6, ease: 'power2.inOut', scrollTrigger: { trigger: '.route', start: 'top 78%', once: true } });
 
-  setupWho(film);
-  entrances();
+  setupWho();
+  entrances(film);
 
   /* the bookend: the opening picture returns and the camera pulls back to rest */
   if (!film) gsap.fromTo('.foot-inner', { scale: 1.2 }, { scale: 1, ease: 'none', scrollTrigger: { trigger: '.foot', start: 'top bottom', end: 'bottom bottom', scrub: true } });
@@ -195,17 +195,17 @@ function setupHow(film = false) {
 }
 
 /* ---------- version 5: How it works, with the film ----------
-   The film (gl/site.js) follows howState.step; each change plays by itself in time. What moves the step on
-   depends on the direction of the concept round:
-   a: four rows scroll past at the normal speed of the page while the film stays in place behind them
-   b: a short pinned stage (under 150vh); each quarter of it is one step, arriving as a quick cut
-   c: the steps play by themselves on a short timer once the section is on screen; each step can be clicked */
+   The four steps are rows that scroll past at the normal speed of the page while the film stays in place behind
+   them. The film (gl/site.js) follows howState.step, and each change plays by itself in time. */
 function setupHow5() {
   const el = $('.how');
   if (!el) return;
   const items = $$('.how-item', el), btns = $$('.how-bar button', el);
-  const timer = $('.how-timer', el), ring = $('.how-timer .t', el), sec = $('.how-sec', el);
+  const ring = $('.how-timer .t', el), sec = $('.how-sec', el);
   const secRoll = roller(sec, 2);
+  // each step's number rolls into place like the loader's counter as its step arrives
+  const nums = items.map((it, i) => { const n = $('.how-num', it); const r = roller(n, 1); r(i + 1); return { n, r, v: i + 1 }; });
+  const rollIn = (k) => { const { n, r, v } = nums[k]; n.classList.add('snap'); r(0); n.offsetWidth; n.classList.remove('snap'); r(v); };
   let raf = 0, cur = -2;
   const tick = () => {
     const f = (Date.now() % 10000) / 10000;
@@ -215,77 +215,66 @@ function setupHow5() {
   };
   const set = (i) => {
     if (i === cur) return;
+    if (i > cur && i >= 0) rollIn(i);
     cur = i; howState.step = i; el.dataset.step = String(i);
     items.forEach((it, k) => { it.classList.toggle('on', k === i); it.classList.toggle('past', k < i); });
     btns.forEach((b, k) => { b.classList.toggle('on', k <= i); b.setAttribute('aria-current', k === i ? 'step' : 'false'); });
     cancelAnimationFrame(raf); if (i === 1) tick();
   };
   set(-1);
-  if (DIR === 'a') {
-    items.forEach((it, i) => ScrollTrigger.create({ trigger: it, start: 'top 62%', onEnter: () => set(i), onLeaveBack: () => set(i - 1) }));
-    btns.forEach((b, i) => b.addEventListener('click', () => { const y = items[i].getBoundingClientRect().top + scrollY - innerHeight * 0.38; lenis ? lenis.scrollTo(y) : scrollTo({ top: y, behavior: 'smooth' }); }));
-    return;
-  }
-  if (DIR === 'b') {
-    const st = ScrollTrigger.create({ trigger: el, start: 'top 30%', end: 'bottom bottom',
-      onUpdate: (s) => set(s.progress <= 0 ? -1 : Math.min(3, Math.floor(s.progress * 4))), onLeaveBack: () => set(-1) });
-    btns.forEach((b, i) => b.addEventListener('click', () => { const y = st.start + ((i + 0.5) / 4) * (st.end - st.start); lenis ? lenis.scrollTo(y) : scrollTo({ top: y, behavior: 'smooth' }); }));
-    return;
-  }
-  // c: a short reel that plays by itself while the section is on screen
-  let timerId = 0;
-  const STEP = 3.4;
-  const play = (from) => {
-    clearTimeout(timerId); set(from);
-    const next = () => { if (cur < 3) { set(cur + 1); timerId = setTimeout(next, STEP * 1000); } };
-    timerId = setTimeout(next, (from === 2 ? STEP + 0.6 : STEP) * 1000);
-  };
-  ScrollTrigger.create({ trigger: el, start: 'top 45%', end: 'bottom 30%',
-    onEnter: () => { if (cur < 0) play(0); }, onEnterBack: () => { if (cur < 0) play(0); },
-    onLeaveBack: () => { clearTimeout(timerId); set(-1); } });
-  btns.forEach((b, i) => b.addEventListener('click', () => play(i)));
+  items.forEach((it, i) => ScrollTrigger.create({ trigger: it, start: 'top 62%', onEnter: () => set(i), onLeaveBack: () => set(i - 1) }));
 }
 
-/* ---------- version 5: who it is for ----------
-   a: a row of five pictures; one opens wide with its line, the others stand as tall slices with their names
-   b: five rows; as each one arrives, an orange band runs across it like a rooftop screen and leaves the words behind
-   c: a contact sheet of five pictures that develop one after another, each with its name and line */
-function setupWho(film) {
-  const list = $('.who-list'), rows = $$('.who-row');
-  if (!list) return;
-  if (DIR === 'b') {
-    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('lit'); io.unobserve(e.target); } }), { threshold: 0.55 });
-    rows.forEach((r) => io.observe(r));
-    return;
-  }
-  rows.forEach((r, i) => r.style.setProperty('--i', i));
-  const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { list.classList.add('in'); io.disconnect(); } }, { threshold: 0.3 });
-  io.observe(list);
-  if (DIR !== 'a') return;
-  let cur = -1, auto = 0, inView = false, held = false;
+/* ---------- who it is for: the list; the line in the middle of the screen opens (as in version 4) ---------- */
+function setupWho() {
+  const rows = $$('.who-row');
+  let current = -1;
   const set = (i) => {
-    if (i === cur) return; cur = i;
+    if (i === current) return;
+    current = i;
     rows.forEach((r, k) => {
       r.classList.toggle('is-open', k === i);
       const v = $('video', r);
       if (v && v.querySelector('source')) { if (k === i) v.play().catch(() => {}); else v.pause(); }
     });
   };
-  set(0);
-  const run = () => { clearInterval(auto); if (inView && !held) auto = setInterval(() => set((cur + 1) % rows.length), 3200); };
-  new IntersectionObserver(([e]) => { inView = e.isIntersecting; run(); }, { threshold: 0.4 }).observe(list);
+  rows.forEach((row, i) => ScrollTrigger.create({ trigger: row, start: 'top 58%', end: 'bottom 42%', onToggle: (s) => s.isActive && set(i) }));
   const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
   rows.forEach((r, i) => {
-    if (fine) r.addEventListener('pointerenter', () => { held = true; run(); set(i); });
-    r.addEventListener('click', () => { held = true; run(); set(i); });
-    r.addEventListener('focusin', () => { held = true; run(); set(i); });
+    if (fine) r.addEventListener('pointerenter', () => set(i));
+    r.addEventListener('focusin', () => set(i));
   });
-  list.addEventListener('pointerleave', () => { held = false; run(); });
+}
+
+/* ---------- version 5: a picture that fills the screen as a cut, then settles into its place in the page ----------
+   Played once, in about a second; it follows the picture's live position, so the scroll is never held. */
+function settle(fig, trigger, start) {
+  const img = fig && $('img', fig);
+  if (!img || !trigger) return;
+  ScrollTrigger.create({ trigger, start, once: true, onEnter: () => {
+    if (!img.complete || !img.naturalWidth) return;   // not loaded yet: the picture simply stays where it is
+    const ov = document.createElement('div'); ov.className = 'settle'; ov.setAttribute('aria-hidden', 'true');
+    const im = new Image(); im.alt = ''; im.src = img.currentSrc || img.src; im.style.objectPosition = getComputedStyle(img).objectPosition;
+    ov.append(im); document.body.append(ov);
+    fig.classList.add('settling');
+    const st = { k: 0 };
+    const place = () => {
+      const r = fig.getBoundingClientRect(), k = st.k;
+      ov.style.transform = `translate3d(${(r.left * k).toFixed(1)}px, ${(r.top * k).toFixed(1)}px, 0)`;
+      ov.style.width = `${(innerWidth + (r.width - innerWidth) * k).toFixed(1)}px`;
+      ov.style.height = `${(innerHeight + (r.height - innerHeight) * k).toFixed(1)}px`;
+    };
+    place();
+    gsap.to(st, { k: 1, duration: 1.15, delay: 0.12, ease: 'expo.inOut', onUpdate: place, onComplete: () => { fig.classList.remove('settling'); ov.remove(); } });
+  } });
 }
 
 /* ---------- version 5: pictures develop as they arrive (played in time, not tied to the scroll) ---------- */
-function entrances() {
-  const els = $$('.close-grid figure, .contact-fig, .why-figures');
+function entrances(film) {
+  // two cuts that land a full-screen picture in its place: the LED pixels at the start of Up close (the city
+  // light of How it works goes soft, then the cut), and the taxi on the corniche beside the contact form
+  if (film) { settle($('.close-grid .c1'), $('.close'), 'top 50%'); settle($('.contact-fig'), $('.contact'), 'top 55%'); }
+  const els = $$('.close-grid figure:not(.c1), .why-figures').concat(film ? [] : $$('.close-grid .c1, .contact-fig'));
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.2 });
   els.forEach((e) => { e.classList.add('dev'); io.observe(e); });
 }

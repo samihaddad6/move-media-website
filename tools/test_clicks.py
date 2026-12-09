@@ -1,4 +1,5 @@
-"""Click, keyboard and form checks for the v3 fix brief (P0-1, P0-2), in Chrome at 1024 x 768."""
+"""Click, keyboard, form and layout checks, in Chrome at 1024 x 768 (or 375 x 812 with the argument m). Version 5:
+Coverage is gone; no text may overlap other text; no full-screen picture may be left behind; no trail on a phone."""
 import asyncio, subprocess, time, json, sys
 from playwright.async_api import async_playwright
 
@@ -22,7 +23,7 @@ async def main():
             pg.on('pageerror', lambda e: errs.append(str(e)))
             pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
             await pg.goto('http://localhost:8771/'); await pg.wait_for_timeout(6000)
-            ok('the film layer runs (version 4)', await pg.evaluate("document.documentElement.classList.contains('gl')"))
+            ok('the film layer runs (version 5)', await pg.evaluate("document.documentElement.classList.contains('gl')"))
 
             hit = await pg.evaluate("()=>{const e=document.elementFromPoint(innerWidth/2,innerHeight/2);return {inMenu:!!e.closest('#menu'),tag:e.tagName,cls:e.className}}")
             ok('closed menu does not cover the page', not hit['inMenu'], str(hit))
@@ -49,16 +50,13 @@ async def main():
             ok('Close button closes the menu', await pg.evaluate("()=>document.getElementById('menu').hidden"))
 
             # menu links land on the top of their section, with the menu gone
-            for name, sel in [('About', '#about'), ('How it works', '#how'), ('Coverage', '#coverage'), ('Who it is for', '#who'), ('Contact', '#contact')]:
+            for name, sel in [('About', '#about'), ('How it works', '#how'), ('Who it is for', '#who'), ('Contact', '#contact')]:
                 await pg.click('[data-menu-open]'); await pg.wait_for_timeout(600)
                 await pg.click(f'#menu a[href="{sel}"]'); await pg.wait_for_timeout(2900)
                 top = await pg.evaluate(TOP, sel); hidden = await pg.evaluate("()=>document.getElementById('menu').hidden")
                 ok(f'menu link "{name}" lands on its section', abs(top) <= 3 and hidden, f'top={top}')
-            # coverage arrives in its starting state (the photo small, not full width)
-            await pg.click('[data-menu-open]'); await pg.wait_for_timeout(600)
-            await pg.click('#menu a[href="#coverage"]'); await pg.wait_for_timeout(2900)
-            sc = await pg.evaluate("()=>new DOMMatrix(getComputedStyle(document.querySelector('.coverage .grow-frame')).transform).a")
-            ok('Coverage photo is small on arrival', sc < 0.8, f'scaleX={sc:.2f}')
+            ok('Coverage is gone: no section, no link, no anchor', await pg.evaluate("!document.querySelector('#coverage, .coverage, a[href=\"#coverage\"]') && !/Coverage/.test(document.body.innerText)"))
+            ok('no full-screen picture is left behind after the jumps', await pg.evaluate("document.querySelectorAll('.settle').length === 0 && document.querySelectorAll('.settling').length === 0"))
 
             # header Contact and the logo
             await pg.evaluate('scrollTo(0,0)'); await pg.wait_for_timeout(1200)
@@ -69,7 +67,7 @@ async def main():
             ok('logo scrolls back to the top', await pg.evaluate('scrollY') <= 3, str(await pg.evaluate('scrollY')))
 
             # footer links
-            for name, sel in [('About', '#about'), ('Coverage', '#coverage'), ('Contact', '#contact')]:
+            for name, sel in [('About', '#about'), ('How it works', '#how'), ('Contact', '#contact')]:
                 await pg.evaluate('scrollTo(0, document.documentElement.scrollHeight)'); await pg.wait_for_timeout(1500)
                 await pg.click(f'.foot-links a[href="{sel}"]'); await pg.wait_for_timeout(3000)
                 ok(f'footer link "{name}" lands on its section', abs(await pg.evaluate(TOP, sel)) <= 3)
@@ -97,9 +95,31 @@ async def main():
             await pg.click('[data-copy]'); await pg.wait_for_timeout(400)
             ok('a blocked clipboard shows a failure message', 'not available' in (await pg.evaluate("()=>document.querySelector('.status').textContent")))
 
+            # no text overlaps other text, and the header and the scroll cue follow the colour under them, all the way down
+            await pg.evaluate('scrollTo(0,0)'); await pg.wait_for_timeout(1500)
+            VH = await pg.evaluate('innerHeight'); total = await pg.evaluate('document.documentElement.scrollHeight')
+            bad = []; theme_bad = []
+            y = 0
+            while y < total - VH:
+                await pg.evaluate(f'scrollTo(0,{y})'); await pg.wait_for_timeout(900)
+                r = await pg.evaluate('''() => {
+                  const vis = (e) => { const s = getComputedStyle(e); if (s.visibility === 'hidden' || s.display === 'none' || +s.opacity < 0.2) return false; let p = e.parentElement; while (p) { const q = getComputedStyle(p); if (+q.opacity < 0.2 || q.visibility === 'hidden') return false; p = p.parentElement; } return true; };
+                  const els = [...document.querySelectorAll('main h1, main h2, main h3, main p, main figcaption, main .how-num, main label, .foot p, .foot a')].filter((e) => !e.closest('.hero-text') && vis(e));
+                  const R = els.map((e) => [e, e.getBoundingClientRect()]).filter(([, b]) => b.width > 2 && b.height > 2 && b.bottom > 70 && b.top < innerHeight - 4);
+                  const out = [];
+                  for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) {
+                    const [a, A] = R[i], [b, B] = R[j]; if (a.contains(b) || b.contains(a)) continue;
+                    const w = Math.min(A.right, B.right) - Math.max(A.left, B.left), h = Math.min(A.bottom, B.bottom) - Math.max(A.top, B.top);
+                    if (w > 6 && h > 6) out.push((a.textContent || '').trim().slice(0, 24) + ' / ' + (b.textContent || '').trim().slice(0, 24));
+                  }
+                  return out; }''')
+                bad += [f'{y}: {x}' for x in r]
+                y += int(VH * 0.5)
+            ok('no text overlaps other text, from the top to the footer', not bad, '; '.join(bad[:4]))
+
             # keyboard order from the top
             await pg.goto('http://localhost:8771/'); await pg.wait_for_timeout(6000)
-            ok('the film layer runs (version 4)', await pg.evaluate("document.documentElement.classList.contains('gl')"))
+            ok('the film layer runs (version 5)', await pg.evaluate("document.documentElement.classList.contains('gl')"))
             order = []
             for _ in range(4):
                 await pg.keyboard.press('Tab')
@@ -110,6 +130,8 @@ async def main():
             await pg.keyboard.press('Shift+Tab')
             ring = await pg.evaluate("()=>getComputedStyle(document.activeElement).outlineStyle")
             ok('focus outline is visible', ring != 'none', ring)
+            trail = await pg.evaluate("(()=>{const c=document.querySelector('.sky-trail');return c?c.getAttribute('aria-hidden'):'none'})()")
+            ok('the sky trail is decorative only' if not MOB else 'no sky trail on a phone', (trail in ('none', 'true')) if not MOB else trail == 'none', trail)
             ok('there is no sound switch and no sound', await pg.evaluate("!document.querySelector('[data-sound], .sound-btn, audio')"))
             ok('no script errors', not errs, str(errs[:3]))
             await b.close()

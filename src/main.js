@@ -73,7 +73,7 @@ function finish() {
     after.then(() => setTimeout(warm, 400));
     motionReady.then((m) => {
       m.start({ reduced, lite, film: !!film });
-      if (film) { film.m.run(film.f); revealHeadline(); }
+      if (film) { film.m.run(film.f); revealHeadline(); import('./sky.js').then((k) => k.startSky(film.f)).catch(() => {}); }
     });
   });
 }
@@ -138,6 +138,27 @@ function watchCue() {
 }
 watchCue();
 const cueEnd = () => cue?.classList.toggle('at-end', scrollY > document.documentElement.scrollHeight - innerHeight * 1.12);
+// version 5: the cue steps aside while words pass under it (it never covers text), and returns once the space is clear
+let cueText = null, cueRaf = 0;
+const cueClear = () => {
+  cueRaf = 0;
+  if (!cue) return;
+  cueText = cueText || [...document.querySelectorAll('main h1, main h2, main h3, main p:not(.hero-cue), main figcaption, main .how-num, main label, main li, .foot p, .foot a')];
+  const c = cue.getBoundingClientRect(), pad = 10;
+  const hit = cueText.some((e) => {
+    const r = e.getBoundingClientRect();
+    if (r.bottom < c.top - pad || r.top > c.bottom + pad || r.right < c.left - pad || r.left > c.right + pad || !r.width) return false;
+    for (let p = e; p && p !== document.body; p = p.parentElement) { const st = getComputedStyle(p); if (st.visibility === 'hidden' || +st.opacity <= 0.02) return false; } return true;
+  });
+  cue.classList.toggle('veiled', hit);
+};
+let cueLate = [];
+addEventListener('scroll', () => {
+  if (!cueRaf) cueRaf = requestAnimationFrame(cueClear);
+  // words that arrive in time after the scroll stops (a title rising, a heading fading in) are checked again
+  cueLate.forEach(clearTimeout); cueLate = [200, 450, 700, 1000, 1500, 2200].map((ms) => setTimeout(cueClear, ms));
+}, { passive: true });
+addEventListener('resize', () => { cueText = null; });
 addEventListener('scroll', cueEnd, { passive: true }); cueEnd();
 let lastW = innerWidth;
 addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; watchTheme(); watchCue(); } });

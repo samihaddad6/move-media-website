@@ -5,7 +5,7 @@
 import { Stage, PhotoShot, FilmShot, composite, loadImage, softness } from './gl.js';
 import { makeContent, loopAt } from './screen.js';
 import gsap from 'gsap';
-import { howState, DIR } from '../how-state.js';
+import { howState } from '../how-state.js';
 
 const M = (f) => new URL(`../media4/${f}`, import.meta.url).href;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -88,7 +88,7 @@ export async function prepare(onProgress) {
     const fr = await loadImage(url(portrait ? 'city-tall-front.png' : 'city-front.png'));
     city.words = { tex: null, front: stage.texture(fr, { mip: false }), k: 0, drop: 0.3, water: portrait ? 0.506 : 0.474 };
   }
-  const film = { stage, portrait, capture, hero, shots: { city }, ready: false };
+  const film = { stage, portrait, capture, hero, shots: { city }, ready: false, skyTop: portrait ? 0.387 : 0.397 };
   // the rest
   const rest = Promise.all([
     // the lighter roof plate first, so the taxi chapter is ready early even on a slow connection; the 3840 one is swapped in later
@@ -180,6 +180,7 @@ export function run(film, { lenisRaf } = {}) {
     // how far the words must sink to be gone under the water, the small line included
     wd.dropMax = wd.water - (top - fs * 0.86 - sf) / ch + 0.02;
     if (wd.tex) stage.update(wd.tex, cv); else wd.tex = stage.texture(cv, { mip: true });
+    film.wordsCanvas = cv;
     film.wordsV = (film.wordsV || 0) + 1;
   };
   const knock = { tex: null, k: 0, cx: 0.5, cy: 0.5, s: 1, o: [0.5, 0.5] };
@@ -235,7 +236,19 @@ export function run(film, { lenisRaf } = {}) {
   const routePts = portrait
     ? [[0.2953, 0.5118], [0.3826, 0.5125], [0.5023, 0.5186], [0.5420, 0.5800], [0.6400, 0.6100], [0.7284, 0.6300]]
     : [[0.7798, 0.5118], [0.6707, 0.5055], [0.5500, 0.5600], [0.4197, 0.5906], [0.3000, 0.6400], [0.1889, 0.6801]];
-  const cityCam = { pivot: 0, x: 0, y: 0, toK: 0, steps: 1, at: portrait ? [0.45, 0.55] : [0.7, 0.52], focus: 0.05, aperture: 0, maxR: 0 };
+  // where the travelling light is on the picture (image uv), for a route progress p, as the shader draws it
+  const routeHead = (pts, p, img) => {
+    const P = pts.map(([u, v]) => [u * img[0], v * img[1]]);
+    let total = 0; for (let i = 0; i < P.length - 1; i++) total += Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]);
+    let want = total * p;
+    for (let i = 0; i < P.length - 1; i++) {
+      const L = Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]);
+      if (want <= L || i === P.length - 2) { const k = clamp(want / Math.max(L, 1e-4)); return [(P[i][0] + (P[i + 1][0] - P[i][0]) * k) / img[0], (P[i][1] + (P[i + 1][1] - P[i][1]) * k) / img[1]]; }
+      want -= L;
+    }
+    return pts[pts.length - 1];
+  };
+  const cityCam = { shift: null, pivot: 0, x: 0, y: 0, toK: 0, steps: 1, at: portrait ? [0.45, 0.55] : [0.7, 0.52], focus: 0.05, aperture: 0, maxR: 0 };
   // a title in the film: its lines rise out of their masks in turn as the visitor scrolls (into: 0 to 1), then the
   // sentence under it; on the way out the whole block lifts a little and fades (out: 0 to 1)
   const reveal = (e, into, out = 0) => {
@@ -264,12 +277,8 @@ export function run(film, { lenisRaf } = {}) {
     if (b.v !== g) { b.v = g > b.v ? Math.min(1, b.v + dt / dIn) : Math.max(0, b.v - dt / dOut); film.busyUntil = t + 0.12; }
     return b.v;
   };
-  // the rhythm of each direction: how long each chapter's moves take, and whether they are focus pulls or dissolves
-  const R5 = {
-    a: { pull: 1.1, cut: true, lens: true, title: 0.9 },
-    b: { pull: 0.6, cut: true, lens: false, title: 0.7 },
-    c: { pull: 0.55, cut: false, lens: false, title: 0.7 },
-  }[DIR] || { pull: 1.1, cut: true, lens: true, title: 0.9 };
+  // the rhythm of the film chapters: how long each move takes when it plays
+  const R5 = { pull: 1.1, cut: true, lens: true, title: 0.9 };
 
   // which shots to draw and how they are joined, for a scroll position y (px) and a time t (s)
   function direct(y, t) {
@@ -293,7 +302,10 @@ export function run(film, { lenisRaf } = {}) {
     const bHead = beat('head', y > A0 + vh * 0.04 && bCoast > 0.55 && y < Ws, t, 0.8, 0.4);
     const bHowIn = beat('howIn', y >= Ws, t, R5.pull, R5.pull * 0.7);
     const st = howState.step;
-    const h4 = beat('h4', st >= 3, t, 2.6, 0.9);
+    // leaving How it works: the camera follows the travelling light and the lens lets it go soft, just before
+    // the cut to the LED pixels of Up close (motion.js settles that picture into its place)
+    const bOut = beat('out', y > Wend - vh * 0.85 && st >= 3, t, 0.75, 0.5);
+    const h4 = beat('h4', st >= 3 || bOut > 0, t, 2.6, 0.9);
     const h3 = beat('h3', st >= 2 || h4 > 0, t, 1.7, 0.8);
     const h2 = beat('h2', st >= 1 || h3 > 0, t, 0.9, 0.5);
     const h1 = beat('h1', st >= 0 || h2 > 0, t, 1.0, 0.5);
@@ -302,9 +314,19 @@ export function run(film, { lenisRaf } = {}) {
     film.knock.k = 0;
     if (y < T0) {
       const o = clamp(y / geo.hero.h), auto = inout(clamp(t / 16));
-      Object.assign(city.cam, cityCam, { dolly: 0.03 * auto + 0.10 * o, zoom: 1.035 + 0.012 * auto + 0.05 * o });
       reveal(t1, 0); reveal(t2, 0);
       if (heroIn === null && heroH1?.classList.contains('in')) { heroIn = t; film.animUntil = t + 9; }
+      Object.assign(city.cam, cityCam, { dolly: 0.03 * auto + 0.10 * o, zoom: 1.035 + 0.012 * auto + 0.05 * o });
+      film.openingDone = heroIn !== null && t - heroIn > 6.9;
+      // the picture drifts very slightly against the mouse (at most 14 px across and 8 px up or down), slowly,
+      // and only at the very top; the words and the city move with it, since they are drawn in the same camera
+      const P = film.pointer, D = film.drift || (film.drift = { x: 0, y: 0, t });
+      const want = P && P.on && film.openingDone && y <= 1 ? [-(P.x - 0.5) * 28, -(P.y - 0.5) * 16] : [0, 0];
+      const e = 1 - Math.pow(0.94, clamp((t - D.t) * 60, 0, 6)); D.t = t;
+      D.x += (want[0] - D.x) * e; D.y += (want[1] - D.y) * e;
+      if (Math.abs(want[0] - D.x) + Math.abs(want[1] - D.y) > 0.05) film.busyUntil = t + 0.12;
+      const ia = city.img[0] / city.img[1], va = innerWidth / innerHeight, fit = va > ia ? [1, ia / va] : [va / ia, 1];
+      city.cam.shift = [(D.x / innerWidth) * fit[0], (D.y / innerHeight) * fit[1]];
       if (film.hero === 'ad') {
         // the opening plays by itself: MOVE holds a moment, the camera flies slowly into the ring of the O while
         // the city inside pulls back to the full view, the black frame lets go, and the words rise out of the sea
@@ -370,8 +392,8 @@ export function run(film, { lenisRaf } = {}) {
     // 4. How it works: the film follows the step that is showing; each change plays by itself in time
     if (y < F0) {
       if (y > Wend) return { ...R, on: false };   // the next sections cover the canvas
-      // direction a: the steps scroll past over the film, so the film darkens a little where the words run
-      if (DIR === 'a') { if (portrait) film.scrimH = 1; else film.scrimL = 0.55 * smooth(bHowIn); }
+      // the steps scroll past over the film, so the film darkens a little where the words run
+      if (portrait) film.scrimH = 1; else film.scrimL = 0.55 * smooth(bHowIn);
       // the four steps as one virtual timeline (the version 4 moves): the face lights, the loop runs, the camera
       // closes on the symbol and finds the same light in the city, and that light travels its route
       const w = h4 > 0 ? 0.75 + 0.25 * h4 : h3 > 0 ? 0.5 + 0.25 * h3 : 0.18 * h1 + 0.3 * h2;
@@ -395,6 +417,10 @@ export function run(film, { lenisRaf } = {}) {
         const s4 = seg(w, 0.75, 1);
         if (w > 0.75) Object.assign(city.cam, { x: -0.025 * inout(s4), zoom: 1.15 - 0.03 * s4 });
         city.route = { pts: routePts, p: seg(w, 0.77, 0.97), k: seg(w, 0.75, 0.78) };
+        if (bOut > 0) {
+          const o = inout(bOut), head = routeHead(routePts, city.route.p, city.img);
+          Object.assign(city.cam, { at: head, to: [0.5, 0.5], toK: o, zoom: lerp(1.12, 2.4, o), focus: lerp(0.05, 0.9, o), aperture: lerp(0, 60, smooth(seg(bOut, 0.25, 1))), maxR: 44 });
+        }
         r = { a: city, mix: 0, mode: 0 };
       }
       // arriving from About: the coast hands over to the roof (a focus pull or a dissolve), played in time
@@ -418,6 +444,22 @@ export function run(film, { lenisRaf } = {}) {
     return R;
   }
 
+  // version 5: after the opening, while nothing moves, each shot is drawn once out of sight, sharp and soft, at full
+  // and half resolution, so that no chapter costs a long frame the first time it appears (How it works cost
+  // about 0.3 s on first sight in version 4). One shot per quiet frame.
+  let warmQ = null, lastMove = 0;
+  const warmStep = (t) => {
+    if (warmQ === null) warmQ = ['city', 'side', 'roof', 'coast'];
+    const name = warmQ.shift(), sh = film.shots[name];
+    if (!sh) return;
+    const keep = { ...sh.cam };
+    Object.assign(sh.cam, { aperture: 46, maxR: 44, focus: 0.9 });
+    for (const n of ['A', 'B']) { sh.render(stage.fbo(n + 'h', Math.ceil(stage.W / 2), Math.ceil(stage.H / 2)), t); }
+    Object.assign(sh.cam, { aperture: 0, maxR: 0, focus: keep.focus });
+    for (const n of ['A', 'B']) sh.render(stage.fbo(n, stage.W, stage.H), t);
+    Object.assign(sh.cam, keep);
+    lastKey = '';   // the screen is drawn again this frame, as it was
+  };
   let t0 = null, lastKey = '', slow = 0, fast = 0, last = 0, base = 16.7;
   function render(y, t) {
     const r = direct(y, t);
@@ -458,7 +500,7 @@ export function run(film, { lenisRaf } = {}) {
     const t = (now - t0) / 1000, y = Math.round(scrollY);
     const clock = film.taxiReady ? loopAt(t) : { index: 0, k: 0 };
     const vid = film.video && !film.video.paused ? Math.floor(film.video.currentTime * 30) : -1;
-    const key = `${y}|${t < Math.max(16.5, film.animUntil || 0, film.busyUntil || 0) ? Math.round(t * 60) : 'r'}|${clock.index}|${Math.round(clock.k * 8)}|${vid}|${film.ready}|${film.taxiReady}|${film.sharpened}|${film.wordsV || 0}|${howState.step}|${innerWidth}x${innerHeight}`;
+    const key = `${y}|${t < Math.max(16.5, film.animUntil || 0, film.busyUntil || 0) ? Math.round(t * 60) : 'r'}|${clock.index}|${Math.round(clock.k * 8)}|${vid}|${film.ready}|${film.taxiReady}|${film.sharpened}|${film.wordsV || 0}|${howState.step}|${film.pointer && film.pointer.on && y <= 1 ? Math.round(film.pointer.x * 300) + ',' + Math.round(film.pointer.y * 300) : ''}|${film.drift ? Math.round(film.drift.x * 10) + ',' + Math.round(film.drift.y * 10) : ''}|${innerWidth}x${innerHeight}`;
     const dt = now - last; last = now;
     if (key === lastKey) { if (dt > 4 && dt < 200) base += (dt - base) * 0.05; return; }   // the display's own pace, measured on idle frames
     lastKey = key;
@@ -468,6 +510,8 @@ export function run(film, { lenisRaf } = {}) {
     if (slow > 50 && stage.quality > 0.8) { stage.quality = Math.max(0.8, stage.quality - 0.05); slow = 0; }
     if (fast > 600 && stage.quality < 1) { stage.quality = Math.min(1, stage.quality + 0.05); fast = 0; }
     render(y, t);
+    if (y !== film.lastY || film.pointerMoved) { film.lastY = y; film.pointerMoved = false; lastMove = t; }
+    if (film.ready && (warmQ === null || warmQ.length) && t > Math.max(9.5, film.animUntil || 0) && t - lastMove > 0.6) { warmStep(t); render(y, t); }
   }
   window.__mmCost = (y, t = 20) => { const a = performance.now(); render(y, t); const px = new Uint8Array(4); stage.gl.readPixels(0, 0, 1, 1, stage.gl.RGBA, stage.gl.UNSIGNED_BYTE, px); return +(performance.now() - a).toFixed(2); };
   window.__mmGeo = () => geo;
