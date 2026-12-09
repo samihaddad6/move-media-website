@@ -409,3 +409,22 @@ html:not(.gl) .duo { position: static; margin-bottom: 32px; }
 /* the figures stand in white over the traffic of Beirut */
 .gl .beat[data-beat="figures"] .b-copy { text-shadow: 0 2px 30px rgba(11, 11, 12, 0.5); }
 .gl .beat[data-beat="figures"] .fig > span { color: #fff; font-size: clamp(18px, 1.5vw, 24px); }
+
+/* ---------- the version 3 page (no film, or reduced motion): the story as a calm white page, every part in order ---------- */
+html:not(.gl) .story { background: #fff; color: var(--ink); }
+html:not(.gl) .story .b-text, html:not(.gl) .story .fig > span, html:not(.gl) .story .who-line, html:not(.gl) .story .gal figcaption { color: rgba(11, 11, 12, 0.66); }
+html:not(.gl) .story .b-label { color: var(--mute-l); }
+html:not(.gl) .gal { position: static; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(20px, 3vw, 40px); margin-top: clamp(28px, 5vh, 56px); }
+html:not(.gl) .gal .g { position: static; transform: none; }
+html:not(.gl) .detail .b-copy, html:not(.gl) .statement .b-copy, html:not(.gl) .faces .b-copy { text-align: left; }
+html:not(.gl) .statement .b-text { margin-left: 0; text-align: left; }
+html:not(.gl) .st-words { margin: 0; text-align: left; }
+html:not(.gl) .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; justify-content: stretch; }
+html:not(.gl) .duo > div { width: auto; transform: none; }
+html:not(.gl) .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 28px; margin-top: clamp(28px, 5vh, 56px); border: 0; }
+html:not(.gl) .cards .card { display: block; padding: 0; border: 0; }
+html:not(.gl) .cards .who-pic { display: block; position: relative; aspect-ratio: 4 / 3; max-width: none; margin: 0 0 14px; }
+html:not(.gl) .cards .who-pic picture, html:not(.gl) .cards .who-pic .vid { position: absolute; inset: 0; }
+html:not(.gl) .cards .who-name { font-size: clamp(24px, 2.2vw, 36px); }
+html:not(.gl) .fig strong { color: var(--ink); }
+@media (max-width: 700px) { html:not(.gl) .gal, html:not(.gl) .duo { grid-template-columns: 1fr; } }
