@@ -38,6 +38,9 @@ uniform vec4 uSpill;
 uniform float uWipe;         // 0..1: how far down the face the rows are lit
 uniform vec2 uRoute[8];      // a taxi's route through the city (image uv)
 uniform float uRouteN, uRouteP, uRouteK;
+// version 6: the fleet, other lit screens seen from far above as small warm lights in the city (z: how lit, 0 to 1)
+uniform vec3 uFleet[24];
+uniform float uFleetN, uFleetK;
 // the opening's words: standing in the sea, behind the city (uWordsK = 0 when off)
 uniform sampler2D uWords, uFront;
 uniform float uWordsK, uWordsDrop, uWater;
@@ -74,6 +77,8 @@ vec3 emission(vec2 uv){
     float row = (cellId.y + 0.5) / uLedRes.y;
     float lit = 1.0 - smoothstep(uWipe * 1.04 - 0.02, uWipe * 1.04, row);
     E += hot * shape * inPanel(pu) * lit;
+    // an LED that is off is still a faint dark-grey dot, as on a real screen seen close
+    E += vec3(0.010, 0.010, 0.011) * d * 2.2 * dots * inPanel(pu) * (1.0 - lit) / max(uPower, 0.25);
   }
   E /= taps;
   vec2 pu = pu0;
@@ -119,6 +124,19 @@ vec3 route(vec2 uv, vec3 col){
   vec3 L = lin(c) + lin(vec3(1.0, 0.76, 0.6)) * (exp(-r * r / 24.0) * 2.2 + exp(-r * r / 320.0) * 0.22) * uRouteK;
   return srgb(L);
 }
+vec3 fleet(vec2 uv, vec3 col){
+  float pxPerImg = 1.0 / max(fwidth(uv.x) * uImg.x, 1e-4);
+  vec2 P = uv * uImg;
+  vec3 L = lin(col), warm = lin(vec3(1.0, 0.72, 0.52));
+  for (int i = 0; i < 24; i++) {
+    if (float(i) >= uFleetN) break;
+    float z = uFleet[i].z * uFleetK;
+    if (z < 0.002) continue;
+    float r = length(P - uFleet[i].xy * uImg) * pxPerImg;
+    L += warm * (exp(-r * r / 4.0) * 2.0 + exp(-r * r / 40.0) * 0.12) * z;
+  }
+  return srgb(L);
+}
 vec2 cover(vec2 s){
   float va = uView.x / uView.y, ia = uImg.x / uImg.y;
   vec2 sc = va > ia ? vec2(1.0, ia / va) : vec2(va / ia, 1.0);
@@ -157,6 +175,7 @@ void main(){
   uv = clamp(uv, vec2(0.0005), vec2(0.9995));
   vec3 col = texture(uColor, uv, -0.6).rgb;
   if (uScreen > 0.5 && uPower > 0.001) col = srgb(lin(col) + emission(uv));
+  if (uFleetK > 0.001) col = fleet(uv, col);
   if (uRouteK > 0.001) col = route(uv, col);
   if (uWordsK > 0.001) {
     // the words stand in the sea: the water is behind them, the city in front of them, and below the waterline
@@ -415,6 +434,12 @@ export class PhotoShot {
       T('uWords', wd ? wd.tex : this.depth); T('uFront', wd ? wd.front : this.depth);
       s.gl.uniform1f(u.uWordsDrop, wd ? wd.drop : 0);
       s.gl.uniform1f(u.uWater, wd ? wd.water : 0.5);
+      const fl = this.fleet;
+      s.gl.uniform1f(u.uFleetK, fl && fl.k > 0 ? fl.k : 0);
+      if (fl && fl.k > 0) {
+        const flat = new Float32Array(72); fl.pts.forEach((p, i) => { flat[i * 3] = p[0]; flat[i * 3 + 1] = p[1]; flat[i * 3 + 2] = p[2]; });
+        s.gl.uniform3fv(u['uFleet[0]'], flat); s.gl.uniform1f(u.uFleetN, Math.min(24, fl.pts.length));
+      }
       const rt = this.route;
       s.gl.uniform1f(u.uRouteK, rt && rt.k > 0 ? rt.k : 0);
       if (rt && rt.k > 0) {

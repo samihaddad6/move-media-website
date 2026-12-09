@@ -39,6 +39,7 @@ if (wantFilm) {
 } else if (heroImg.complete && heroImg.naturalWidth) heroDone();
 else { heroImg.addEventListener('load', heroDone, { once: true }); heroImg.addEventListener('error', heroDone, { once: true }); }
 let motion = null;
+const storyReady = import('./story.js');
 const motionReady = import('./motion.js').then((m) => { motion = m; tick('code'); return m; });
 
 function finish() {
@@ -73,7 +74,11 @@ function finish() {
     after.then(() => setTimeout(warm, 400));
     motionReady.then((m) => {
       m.start({ reduced, lite, film: !!film });
-      if (film) { film.m.run(film.f); revealHeadline(); import('./sky.js').then((k) => k.startSky(film.f)).catch(() => {}); }
+      if (film) {
+        // version 6: the story in the middle of the page reads the scroll with the film
+        doc.classList.add('gl');
+        storyReady.then((sm) => { film.m.run(film.f, { story: sm.startStory() }); revealHeadline(); });
+      }
     });
   });
 }
@@ -285,11 +290,9 @@ document.querySelectorAll('[data-video]').forEach((box) => {
       v.addEventListener('playing', () => v.classList.add('ready'), { once: true });
     }
   }, { rootMargin: '60% 0px' }).observe(box);
-  const row = box.closest('.who-row');
   new IntersectionObserver(([e]) => {
     if (!loaded || reduced) return;
-    // in the list, a card only plays while its line is open
-    if (e.isIntersecting && (!row || row.classList.contains('is-open'))) v.play().catch(() => {}); else v.pause();
+    if (e.isIntersecting) v.play().catch(() => {}); else v.pause();
   }, { threshold: 0.15 }).observe(box);
 });
 
