@@ -50,12 +50,14 @@ export function startStory() {
     const dt = lastT === null ? 0 : clamp(t - lastT, 0, 0.1); lastT = t;
     const s = (y - st.top) / st.S; st.s = s;
     let busy = false;
+    // a beat that is leaving must be gone before the next one rises in the same place, so words never overlap
+    const leaving = beats.some((b) => b.k > 0 && !(s - b.from >= 0 && s - b.from < b.to - b.from));
     for (const b of beats) {
       const len = b.to - b.from, a = s - b.from;
       const on = a >= 0 && a < len;
-      // the lines rise in about 0.9 s, the beat leaves in about 0.4 s
-      if (on && b.k < 1) { b.k = Math.min(1, b.k + dt / 0.9); busy = true; }
-      if (!on && b.k > 0) { if (b.mode === 'in' && b.k < 1) b.mode = 'out'; if (b.k >= 1) b.mode = 'out'; b.k = Math.max(0, b.k - dt / 0.4); busy = true; }
+      // the lines rise in about 0.9 s, the beat leaves in about 0.3 s
+      if (on && b.k < 1 && !(leaving && b.k === 0)) { b.k = Math.min(1, b.k + dt / 0.9); busy = true; }
+      if (!on && b.k > 0) { if (b.mode === 'in' && b.k < 1) b.mode = 'out'; if (b.k >= 1) b.mode = 'out'; b.k = Math.max(0, b.k - dt / 0.3); busy = true; }
       if (b.k <= 0) b.mode = 'in';
       const vis = b.k > 0.001;
       b.el.style.visibility = vis ? 'visible' : 'hidden';
