@@ -4,8 +4,8 @@ This branch, `v6`, holds version 6: the opening, the first screen, the menu, the
 version 5, a new reveal in the menu (the lit rows are discovered under the mouse), and a completely new middle of the
 page, told as one continuous story over the film. Version 5 is frozen on the branch `v5-final` and version 4 on
 `v4-final`; neither is ever changed. Version 6 is online at https://move-media-v6.onrender.com and is not merged into
-`main` until Sami approves it in writing. During the concept round, concept A is at the address above and concept B
-at https://move-media-v6.onrender.com/b.html.
+`main` until Sami approves it in writing. Sami chose concept B, "The window", on 9 December 2026; it is the home page
+of version 6 (concept A of the concept round stays in the git history, commit e77b20f).
 
 ## How to go back to version 4 or 5
 
