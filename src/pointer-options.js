@@ -14,12 +14,12 @@ const rec = new URLSearchParams(location.search).has('rec');
 if (fine) root.classList.add('po-fine');
 if (rec) root.classList.add('po-rec');
 const cur = document.querySelector('.po-cursor'), arrow = document.querySelector('.po-arrow'), desc = document.querySelector('[data-desc]');
-const buttons = [...document.querySelectorAll('[data-opt]')];
+const buttons = [...document.querySelectorAll('.po-switch [data-opt]')];
 let opt = 'a';
 const set = (o) => {
   opt = o; root.dataset.opt = o;
   root.classList.toggle('po-hide-native', ['b', 'c', 'e'].includes(o));
-  buttons.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.opt === o)));
+  buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.opt === o)));
   desc.textContent = DESC[o];
 };
 buttons.forEach((b) => b.addEventListener('click', () => set(b.dataset.opt)));
@@ -32,7 +32,7 @@ addEventListener('pointermove', (e) => {
   // straight to the reported position, in the same frame: no easing, no catching up
   cur.style.transform = `translate3d(${x}px, ${y}px, 0)`;
   const field = !!t.closest('input, textarea, select');
-  cur.classList.toggle('link', !field && !!t.closest('a, button, [role="radio"]'));
+  cur.classList.toggle('link', !field && !!t.closest('a, button'));
   cur.classList.toggle('dark', !!t.closest('.po-menu, .po-film'));
   cur.classList.toggle('off', field && opt !== 'd');
   if (rec) {
