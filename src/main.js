@@ -1,5 +1,6 @@
 // First-screen code only: loader, header, menu, form, clocks and video. The scroll scenes load after.
 import symbolBlack from './media4/symbol-black.svg';
+import { startMenuReveal } from './menu-reveal.js';
 import './style.css';
 import webm720 from './video/traffic-720.webm';
 import mp4720 from './video/traffic-720.mp4';
@@ -178,13 +179,14 @@ function openMenu() {
   menu.classList.remove('closing'); menu.hidden = false; openBtn.setAttribute('aria-expanded', 'true');
   doc.style.overflow = 'hidden';   // touch devices have no Lenis to stop
   doc.classList.add('menu-is-open');
-  requestAnimationFrame(() => requestAnimationFrame(() => menu.classList.add('open')));
+  requestAnimationFrame(() => requestAnimationFrame(() => { menu.classList.add('open'); reveal?.open(); }));
   motion?.lenis?.stop(); closeBtn.focus();
 }
 function closeMenu(go) {
   if (!menuOpen) return;
   menuOpen = false;
   menu.classList.remove('open'); menu.classList.add('closing'); openBtn.setAttribute('aria-expanded', 'false');
+  reveal?.close();
   doc.style.overflow = ''; doc.classList.remove('menu-is-open');
   motion?.lenis?.start();
   closeTimer = setTimeout(() => { menu.hidden = true; menu.classList.remove('closing'); if (!go) openBtn.focus(); }, 620);
@@ -203,6 +205,7 @@ menu.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => clos
 // each row: the hairline and the word arrive in turn, and a lit band runs the word past like a rooftop screen
 menu.querySelectorAll('.menu-links li').forEach((li, n) => li.style.setProperty('--d', `${(0.38 + n * 0.07).toFixed(2)}s`));
 const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+const reveal = startMenuReveal(menu, symbolBlack);
 menu.querySelectorAll('.menu-links a').forEach((a) => {
   const label = a.querySelector('.ml').textContent;
   const mq = document.createElement('span'); mq.className = 'mq'; mq.setAttribute('aria-hidden', 'true');
@@ -218,18 +221,8 @@ menu.querySelectorAll('.menu-links a').forEach((a) => {
   if (!fine) {
     // on a touch screen the tapped row lights up from below while the menu closes
     a.addEventListener('pointerdown', () => { mq.style.transition = inner.style.transition = 'transform .45s cubic-bezier(.76, 0, .24, 1)'; mq.style.transform = inner.style.transform = 'none'; a.classList.add('lit'); });
-    return;
   }
-  // the band comes in from the edge the pointer crossed, and leaves through the edge it crosses on the way out
-  const edge = (e) => { const r = a.getBoundingClientRect(); return e.clientY - r.top < r.height / 2 ? -1 : 1; };
-  const place = (d, animate) => {
-    const t = animate ? 'transform .55s cubic-bezier(.76, 0, .24, 1)' : 'none';
-    mq.style.transition = t; inner.style.transition = t;
-    mq.style.transform = d ? `translate3d(0, ${d * 101}%, 0)` : 'none';
-    inner.style.transform = d ? `translate3d(0, ${-d * 101}%, 0)` : 'none';
-  };
-  a.addEventListener('mouseenter', (e) => { place(edge(e), false); mq.getBoundingClientRect(); place(0, true); a.classList.add('lit'); });
-  a.addEventListener('mouseleave', (e) => { place(edge(e), true); setTimeout(() => { if (!a.matches(':hover')) a.classList.remove('lit'); }, 600); });
+  // with a mouse, the lit rows are discovered under it (menu-reveal.js); the keyboard still lights the focused row
 });
 
 /* ---------- anchor links go through the smooth scroll when it runs ---------- */
