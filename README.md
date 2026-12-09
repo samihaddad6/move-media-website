@@ -1,4 +1,26 @@
-# Move Media website, version 4
+# Move Media website, version 5
+
+This branch, `v5`, holds version 5: version 4 made easy, quick and pleasant to scroll. The opening, the first screen, the menu and the copy are those of version 4; the sections after the opening are shorter, How it works and Who it is for are rebuilt, and Coverage is removed. Version 4 is frozen on the branch `v4-final` and is never changed. Version 5 is online at https://move-media-v5.onrender.com and is not merged into `main` until Sami approves it in writing.
+
+## How to go back to version 4
+
+Version 4 is saved for good on the branch `v4-final` of this repository (commit b65925c, the state of 9 December 2026). Nothing is ever added to it. The site https://move-media-v4.onrender.com still shows version 4, and so does the main site https://move-media.onrender.com, until Sami decides otherwise.
+
+To go back, you only need to write to Claude: "go back to version 4". Claude will then point every website that shows version 5 to the branch `v4-final` in one step, wait for the new deploy to finish, and confirm the result to you.
+
+If you ever want to do it yourself, it takes one minute:
+
+1. Open https://dashboard.render.com and click the site that shows version 5 (move-media-v5, or the main site move-media if version 5 has been merged into it).
+2. Open Settings, find Branch, and change it to `v4-final`. Save.
+3. Render rebuilds the site by itself. After about two minutes it shows version 4 again.
+
+Nothing is lost: version 5 stays on its own branch `v5` and can be shown again the same way.
+
+On your laptop, version 5 lives in "Claude outputs/Move-Media-website-v5". Version 4 stays in "Claude outputs/Move-Media-website-v4" and version 3 in "Claude outputs/Move-Media-website-v3"; neither is ever changed.
+
+---
+
+# Version 4 notes (kept for reference)
 
 This branch, `v4`, holds version 4: direction A of the concept round (a camera on a slider moving through the depth of each photograph, chapters joined by focus pulls) with two moments of direction C (a cut on movement in the taxi chapter, and the match cut from the screen to a light in the city in How it works). Version 3 is frozen and is never changed.
 
