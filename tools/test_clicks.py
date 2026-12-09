@@ -138,7 +138,7 @@ async def main():
             ok('the sky trail of version 5 is gone', await pg.evaluate("!document.querySelector('.sky-trail')"))
             # the header follows what is under it: the white paper, the film in the window, the traffic, the paper again
             th = []
-            for name, s_ in [('statement', 1.4), ('step 3 in the city', 9.4), ('figures on the traffic', 15.2), ('who it is for', 17.4)]:
+            for name, s_ in [('statement', 1.4), ('step 3 in the city', 9.7), ('figures on the traffic', 15.4), ('who it is for', 17.7)]:
                 await pg.evaluate(f"(()=>{{const st=window.__mmStory;scrollTo(0,Math.round(st.top+{s_}*st.S))}})()"); await pg.wait_for_timeout(1400)
                 th.append((name, await pg.evaluate("document.querySelector('[data-bar]').classList.contains('is-light')")))
             want = [True, False, False, True]

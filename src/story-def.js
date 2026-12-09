@@ -11,23 +11,23 @@
 // returns for a row of cards, Who it is for.
 export const CONCEPTS = {
   b: {
-    len: 18.5,
+    len: 18.75,
     beats: {
       statement: [0.4, 2.4],
       detail: [2.4, 4.7],
       step1: [4.7, 6.55],
-      step2: [6.55, 8.15],
-      step3: [8.45, 10.25],
-      step4: [10.25, 12.05],
-      faces: [12.05, 13.85],
-      figures: [14.35, 16.1],
-      who: [16.45, 18.5],
+      step2: [6.55, 8.4],
+      step3: [8.7, 10.5],
+      step4: [10.5, 12.3],
+      faces: [12.3, 14.1],
+      figures: [14.6, 16.35],
+      who: [16.7, 18.75],
     },
-    anchors: { about: 0.4, how: 4.7, who: 16.45 },
-    timer: [6.7, 8.0],
+    anchors: { about: 0.4, how: 4.7, who: 16.7 },
+    timer: [6.7, 8.25],
     who: null,
     // the names of the parts, printed at the foot of the paper
-    parts: [[0, 'About'], [4.6, 'How it works'], [12.0, 'Two faces'], [16.3, 'Who it is for']],
+    parts: [[0, 'About'], [4.6, 'How it works'], [12.25, 'Two faces'], [16.55, 'Who it is for']],
   },
 };
 
