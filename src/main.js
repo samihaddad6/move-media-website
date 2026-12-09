@@ -152,12 +152,9 @@ const cueClear = () => {
   });
   cue.classList.toggle('veiled', hit);
 };
-let cueLate = [];
-addEventListener('scroll', () => {
-  if (!cueRaf) cueRaf = requestAnimationFrame(cueClear);
-  // words that arrive in time after the scroll stops (a title rising, a heading fading in) are checked again
-  cueLate.forEach(clearTimeout); cueLate = [200, 450, 700, 1000, 1500, 2200].map((ms) => setTimeout(cueClear, ms));
-}, { passive: true });
+addEventListener('scroll', () => { if (!cueRaf) cueRaf = requestAnimationFrame(cueClear); }, { passive: true });
+// words also arrive in time after the scroll stops (a title rising, a heading fading in): a light check five times a second
+setInterval(() => { if (!document.hidden && !cueRaf) cueRaf = requestAnimationFrame(cueClear); }, 200);
 addEventListener('resize', () => { cueText = null; });
 addEventListener('scroll', cueEnd, { passive: true }); cueEnd();
 let lastW = innerWidth;

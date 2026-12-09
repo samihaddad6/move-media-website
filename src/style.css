@@ -272,7 +272,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .who { padding: clamp(140px, 22vh, 240px) 0 clamp(120px, 18vh, 200px); }
 .who-list { margin-top: clamp(48px, 8vh, 96px); border-top: 1px solid var(--line-d); }
 .who-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) clamp(220px, 26vw, 400px); column-gap: 40px; align-items: center; padding: clamp(16px, 2.6vh, 28px) 0; border-bottom: 1px solid var(--line-d); outline-offset: 6px; }
-.who-name { grid-column: 1; font-weight: 700; font-size: clamp(40px, 6.2vw, 104px); line-height: 0.95; letter-spacing: -0.045em; opacity: 0.3; transition: opacity .4s ease, transform .7s var(--ease); }
+.who-name { grid-column: 1; font-weight: 700; font-size: clamp(40px, 6.2vw, 104px); line-height: 0.95; letter-spacing: -0.045em; opacity: 0.42; transition: opacity .4s ease, transform .7s var(--ease); }
 .who-line { grid-column: 1; max-width: 40ch; margin-top: 14px; font-size: 19px; line-height: 1.45; color: var(--mute-d);  transition: opacity .35s ease, transform .5s var(--ease); }
 .js .who-line { opacity: 0; transform: translateY(10px); }
 .who-pic { position: relative; grid-column: 2; grid-row: 1 / span 2; aspect-ratio: 16 / 10; overflow: hidden; background: #151517;  transform-origin: 100% 50%; transition: opacity .4s ease, transform .7s var(--ease); }
@@ -536,7 +536,7 @@ video.film-src { position: fixed; inset: 0; width: 100%; height: 100%; object-fi
 .gl .how-item { position: relative; min-height: 46vh; align-items: flex-start; }
 .gl .how-item .how-num, .gl .how-item .how-step { opacity: 1; }
 .gl .how-num { font-size: clamp(110px, 13vw, 220px); transition: opacity .6s ease; }
-.gl .how-item:not(.on):not(.past) .how-num { opacity: .32; }
+.gl .how-item:not(.on):not(.past) .how-num { opacity: .5; }
 .gl .how-step { padding-top: .6em; }
 .gl .how-timer { position: fixed; z-index: 5; }
 @media (max-width: 700px) { .gl .how-item { min-height: 52vh; } .gl .how-copy { margin-top: 30vh; } }

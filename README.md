@@ -1,6 +1,6 @@
 # Move Media website, version 5
 
-This branch, `v5`, holds version 5: version 4 made easy, quick and pleasant to scroll. The opening, the first screen, the menu and the copy are those of version 4; the sections after the opening are shorter, How it works and Who it is for are rebuilt, and Coverage is removed. Version 4 is frozen on the branch `v4-final` and is never changed. Version 5 is online at https://move-media-v5.onrender.com and is not merged into `main` until Sami approves it in writing.
+This branch, `v5`, holds version 5: version 4 made easy, quick and pleasant to scroll. The opening, the first screen, the menu, Who it is for and the copy are those of version 4; the sections after the opening are much shorter, How it works is rebuilt as four rows over the film, Coverage is removed, and a soft pixel trail follows the mouse in the sky of the first screen. Version 4 is frozen on the branch `v4-final` and is never changed. Version 5 is online at https://move-media-v5.onrender.com and is not merged into `main` until Sami approves it in writing.
 
 ## How to go back to version 4
 

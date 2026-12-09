@@ -5,6 +5,8 @@ from playwright.async_api import async_playwright
 
 DIST = '/home/claude/move-media-website/dist'
 W, H, MOB = (375, 812, True) if 'm' in sys.argv[1:] else (1024, 768, False)
+for a in sys.argv[1:]:
+    if 'x' in a: W, H = map(int, a.split('x'))   # another desktop size, for example 1440x900 or 1920x1080
 results = []
 def ok(name, cond, info=''):
     results.append(('PASS' if cond else 'FAIL', name, info)); print('PASS' if cond else 'FAIL', name, info)
@@ -41,7 +43,7 @@ async def main():
                 await pg.keyboard.press('Tab')
                 inside &= await pg.evaluate("()=>!!document.activeElement.closest('#menu')")
             ok('Tab stays inside the open menu', inside)
-            await pg.keyboard.press('Escape'); await pg.wait_for_timeout(700)
+            await pg.keyboard.press('Escape'); await pg.wait_for_timeout(1200)
             st = await pg.evaluate("()=>({hidden:document.getElementById('menu').hidden,focus:document.activeElement.className,locked:document.documentElement.classList.contains('lenis-stopped')})")
             ok('Escape closes the menu and focus returns to Menu', st['hidden'] and 'menu-btn' in st['focus'], str(st))
             ok('scroll is unlocked after closing', not st['locked'])

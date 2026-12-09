@@ -189,9 +189,11 @@ function setupHow(film = false) {
     show(Math.floor(now / 10000) % shots.length);
     raf = requestAnimationFrame(tick);
   };
-  ScrollTrigger.create({ trigger: el, start: 'top top', end: 'bottom bottom',
+  const st = ScrollTrigger.create({ trigger: el, start: 'top top', end: 'bottom bottom',
     onUpdate: (s) => render(s.progress), onRefresh: (s) => { if (!film) measure(); render(s.progress); } });
   render(0);
+  // the step buttons take the visitor to that step
+  $$('.how-bar button', el).forEach((b, i) => b.addEventListener('click', () => { const y = st.start + ((i + 0.5) / 4) * (st.end - st.start); lenis ? lenis.scrollTo(y) : scrollTo({ top: y, behavior: 'smooth' }); }));
 }
 
 /* ---------- version 5: How it works, with the film ----------
