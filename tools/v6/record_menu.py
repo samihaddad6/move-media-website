@@ -5,7 +5,7 @@ from playwright.async_api import async_playwright
 sys.path.insert(0, os.path.dirname(__file__))
 OUT = sys.argv[1]; FPS = 30
 src = open(os.path.join(os.path.dirname(__file__), 'record.py')).read()
-CLOCK = src[src.index("CLOCK = r'''") + 11: src.index("'''", src.index("CLOCK = r'''") + 11)]
+K0 = src.index("CLOCK = r'''") + len("CLOCK = r'''"); CLOCK = src[K0: src.index("'''", K0)]
 def path(t):
     # a calm pass along "How it works", a quicker sweep down across the rows, a rest on "Who it is for", a flick
     if t < 1.2: return None
