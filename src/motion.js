@@ -5,9 +5,8 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 import { roller } from './roll.js';
+import { howState, DIR } from './how-state.js';
 gsap.registerPlugin(ScrollTrigger, SplitText);
-import coastClip from './media4/coast-highway-720.mp4';
-import coastPoster from './media4/coast-poster.jpg';
 
 export let lenis = null;
 const $ = (s, r = document) => r.querySelector(s);
@@ -22,7 +21,8 @@ export function start({ reduced, film = false }) {
 
   const touch = matchMedia('(hover: none) and (pointer: coarse)').matches || new URLSearchParams(location.search).has('capture');
   if (!touch) {
-    lenis = new Lenis({ duration: 1.1, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), smoothWheel: true, syncTouch: false });
+    // version 5: a light, immediate glide (a high lerp follows the wheel closely, with no long tail after it stops)
+    lenis = new Lenis({ lerp: 0.16, wheelMultiplier: 1, smoothWheel: true, syncTouch: false });
     lenis.on('scroll', ScrollTrigger.update);
     gsap.ticker.add((time) => lenis.raf(time * 1000));
   }
@@ -69,7 +69,7 @@ export function start({ reduced, film = false }) {
     apply(st.progress);
   });
 
-  setupHow(film);
+  if (film) setupHow5(); else setupHow(false);
 
   /* close-ups: pictures of different sizes drift at different speeds */
   $$('[data-speed]').forEach((f) => {
@@ -78,37 +78,10 @@ export function start({ reduced, film = false }) {
   });
 
   /* the route draws itself, once, as one thin line */
-  gsap.to('.route-line', { strokeDashoffset: 0, ease: 'none', scrollTrigger: { trigger: '.route', start: 'top 85%', end: 'bottom 45%', scrub: true } });
+  gsap.to('.route-line', { strokeDashoffset: 0, duration: 1.6, ease: 'power2.inOut', scrollTrigger: { trigger: '.route', start: 'top 78%', once: true } });
 
-  /* coverage: four pictures start close round the heading and, as you scroll, fly out to the corners
-     of the screen while they grow, each at its own speed (the coast road is a film) */
-  const ks = $$('.k');
-  if (ks.length) {
-    const tl = gsap.timeline({ scrollTrigger: { trigger: '.constellation', start: 'top top', end: 'bottom bottom', scrub: true, invalidateOnRefresh: true } });
-    // on a phone the four squares drift apart symmetrically (the top pair up, the bottom pair down, each a little
-    // outward) at one speed, so they never cross; on wider screens each keeps its own direction and speed
-    const narrow = () => innerWidth <= 700;
-    const PHONE = [[-0.22, -1], [0.22, -1], [-0.22, 1], [0.22, 1]];
-    ks.forEach((k, i) => {
-      const [dx, dy] = k.dataset.k.split(',').map(Number), sp = parseFloat(k.dataset.ks || '1');
-      tl.fromTo(k, { x: 0, y: 0, scale: 0.94 }, {
-        x: () => (narrow() ? PHONE[i][0] * innerWidth : dx * innerWidth * 0.44 * sp),
-        y: () => (narrow() ? PHONE[i][1] * innerHeight * 0.42 : dy * innerHeight * 0.52 * sp),
-        scale: () => (narrow() ? 1.3 : 1.0 + 0.62 * sp), ease: 'power1.in', duration: 1 }, 0);
-    });
-    tl.fromTo('.constellation .display', { scale: 1 }, { scale: 1.06, ease: 'none', duration: 1 }, 0);
-    const kv = $('.k-film video');
-    if (kv) {
-      let seen = false;
-      // the clip and its still are only fetched as Coverage comes near, so they never slow the opening down
-      new IntersectionObserver(([e]) => { if (e.isIntersecting && !kv.src) { kv.poster = coastPoster; kv.preload = 'metadata'; kv.src = coastClip; } }, { rootMargin: '150% 0px' }).observe(kv);
-      new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) kv.play().catch(() => {}); else kv.pause(); }, { rootMargin: '20% 0px' }).observe(kv);
-      const retry = () => { if (seen && kv.paused) kv.play().catch(() => {}); };
-      ['pointerdown', 'touchstart', 'keydown', 'wheel'].forEach((e) => addEventListener(e, retry, { passive: true }));
-    }
-  }
-
-  setupWho();
+  setupWho(film);
+  entrances();
 
   /* the bookend: the opening picture returns and the camera pulls back to rest */
   if (!film) gsap.fromTo('.foot-inner', { scale: 1.2 }, { scale: 1, ease: 'none', scrollTrigger: { trigger: '.foot', start: 'top bottom', end: 'bottom bottom', scrub: true } });
@@ -221,25 +194,100 @@ function setupHow(film = false) {
   render(0);
 }
 
-/* ---------- who it is for: the list; the line in the middle of the screen opens ---------- */
-function setupWho() {
-  const rows = $$('.who-row');
-  let current = -1;
+/* ---------- version 5: How it works, with the film ----------
+   The film (gl/site.js) follows howState.step; each change plays by itself in time. What moves the step on
+   depends on the direction of the concept round:
+   a: four rows scroll past at the normal speed of the page while the film stays in place behind them
+   b: a short pinned stage (under 150vh); each quarter of it is one step, arriving as a quick cut
+   c: the steps play by themselves on a short timer once the section is on screen; each step can be clicked */
+function setupHow5() {
+  const el = $('.how');
+  if (!el) return;
+  const items = $$('.how-item', el), btns = $$('.how-bar button', el);
+  const timer = $('.how-timer', el), ring = $('.how-timer .t', el), sec = $('.how-sec', el);
+  const secRoll = roller(sec, 2);
+  let raf = 0, cur = -2;
+  const tick = () => {
+    const f = (Date.now() % 10000) / 10000;
+    ring.style.strokeDashoffset = String(1 - f);
+    secRoll(10 - Math.floor(f * 10));
+    raf = requestAnimationFrame(tick);
+  };
   const set = (i) => {
-    if (i === current) return;
-    current = i;
+    if (i === cur) return;
+    cur = i; howState.step = i; el.dataset.step = String(i);
+    items.forEach((it, k) => { it.classList.toggle('on', k === i); it.classList.toggle('past', k < i); });
+    btns.forEach((b, k) => { b.classList.toggle('on', k <= i); b.setAttribute('aria-current', k === i ? 'step' : 'false'); });
+    cancelAnimationFrame(raf); if (i === 1) tick();
+  };
+  set(-1);
+  if (DIR === 'a') {
+    items.forEach((it, i) => ScrollTrigger.create({ trigger: it, start: 'top 62%', onEnter: () => set(i), onLeaveBack: () => set(i - 1) }));
+    btns.forEach((b, i) => b.addEventListener('click', () => { const y = items[i].getBoundingClientRect().top + scrollY - innerHeight * 0.38; lenis ? lenis.scrollTo(y) : scrollTo({ top: y, behavior: 'smooth' }); }));
+    return;
+  }
+  if (DIR === 'b') {
+    const st = ScrollTrigger.create({ trigger: el, start: 'top 30%', end: 'bottom bottom',
+      onUpdate: (s) => set(s.progress <= 0 ? -1 : Math.min(3, Math.floor(s.progress * 4))), onLeaveBack: () => set(-1) });
+    btns.forEach((b, i) => b.addEventListener('click', () => { const y = st.start + ((i + 0.5) / 4) * (st.end - st.start); lenis ? lenis.scrollTo(y) : scrollTo({ top: y, behavior: 'smooth' }); }));
+    return;
+  }
+  // c: a short reel that plays by itself while the section is on screen
+  let timerId = 0;
+  const STEP = 3.4;
+  const play = (from) => {
+    clearTimeout(timerId); set(from);
+    const next = () => { if (cur < 3) { set(cur + 1); timerId = setTimeout(next, STEP * 1000); } };
+    timerId = setTimeout(next, (from === 2 ? STEP + 0.6 : STEP) * 1000);
+  };
+  ScrollTrigger.create({ trigger: el, start: 'top 45%', end: 'bottom 30%',
+    onEnter: () => { if (cur < 0) play(0); }, onEnterBack: () => { if (cur < 0) play(0); },
+    onLeaveBack: () => { clearTimeout(timerId); set(-1); } });
+  btns.forEach((b, i) => b.addEventListener('click', () => play(i)));
+}
+
+/* ---------- version 5: who it is for ----------
+   a: a row of five pictures; one opens wide with its line, the others stand as tall slices with their names
+   b: five rows; as each one arrives, an orange band runs across it like a rooftop screen and leaves the words behind
+   c: a contact sheet of five pictures that develop one after another, each with its name and line */
+function setupWho(film) {
+  const list = $('.who-list'), rows = $$('.who-row');
+  if (!list) return;
+  if (DIR === 'b') {
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('lit'); io.unobserve(e.target); } }), { threshold: 0.55 });
+    rows.forEach((r) => io.observe(r));
+    return;
+  }
+  rows.forEach((r, i) => r.style.setProperty('--i', i));
+  const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { list.classList.add('in'); io.disconnect(); } }, { threshold: 0.3 });
+  io.observe(list);
+  if (DIR !== 'a') return;
+  let cur = -1, auto = 0, inView = false, held = false;
+  const set = (i) => {
+    if (i === cur) return; cur = i;
     rows.forEach((r, k) => {
       r.classList.toggle('is-open', k === i);
       const v = $('video', r);
       if (v && v.querySelector('source')) { if (k === i) v.play().catch(() => {}); else v.pause(); }
     });
   };
-  rows.forEach((row, i) => ScrollTrigger.create({ trigger: row, start: 'top 58%', end: 'bottom 42%', onToggle: (s) => s.isActive && set(i) }));
+  set(0);
+  const run = () => { clearInterval(auto); if (inView && !held) auto = setInterval(() => set((cur + 1) % rows.length), 3200); };
+  new IntersectionObserver(([e]) => { inView = e.isIntersecting; run(); }, { threshold: 0.4 }).observe(list);
   const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
   rows.forEach((r, i) => {
-    if (fine) r.addEventListener('pointerenter', () => set(i));
-    r.addEventListener('focusin', () => set(i));
+    if (fine) r.addEventListener('pointerenter', () => { held = true; run(); set(i); });
+    r.addEventListener('click', () => { held = true; run(); set(i); });
+    r.addEventListener('focusin', () => { held = true; run(); set(i); });
   });
+  list.addEventListener('pointerleave', () => { held = false; run(); });
+}
+
+/* ---------- version 5: pictures develop as they arrive (played in time, not tied to the scroll) ---------- */
+function entrances() {
+  const els = $$('.close-grid figure, .contact-fig, .why-figures');
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.2 });
+  els.forEach((e) => { e.classList.add('dev'); io.observe(e); });
 }
 
 /* headings and statements rise into place once, on an expo ease */

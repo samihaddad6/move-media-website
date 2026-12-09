@@ -5,6 +5,7 @@
 import { Stage, PhotoShot, FilmShot, composite, loadImage, softness } from './gl.js';
 import { makeContent, loopAt } from './screen.js';
 import gsap from 'gsap';
+import { howState, DIR } from '../how-state.js';
 
 const M = (f) => new URL(`../media4/${f}`, import.meta.url).href;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -252,18 +253,50 @@ export function run(film, { lenisRaf } = {}) {
   };
   const setOpacity = (e, v, y = 0) => { if (!e) return; e.style.opacity = v.toFixed(3); e.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`; e.style.visibility = v < 0.005 ? 'hidden' : 'visible'; };
 
+  // Version 5: a beat is a short move that plays by itself in time (and back again, when the visitor scrolls back)
+  // once the scroll passes its point, instead of being stretched over screens of scrolling
+  const BT = {};
+  const beat = (name, on, t, dIn, dOut = dIn) => {
+    let b = BT[name];
+    if (!b) { b = BT[name] = { v: on ? 1 : 0, t }; return b.v; }
+    const dt = clamp(t - b.t, 0, 0.1); b.t = t;
+    const g = on ? 1 : 0;
+    if (b.v !== g) { b.v = g > b.v ? Math.min(1, b.v + dt / dIn) : Math.max(0, b.v - dt / dOut); film.busyUntil = t + 0.12; }
+    return b.v;
+  };
+  // the rhythm of each direction: how long each chapter's moves take, and whether they are focus pulls or dissolves
+  const R5 = {
+    a: { pull: 1.1, cut: true, lens: true, title: 0.9 },
+    b: { pull: 0.6, cut: true, lens: false, title: 0.7 },
+    c: { pull: 0.55, cut: false, lens: false, title: 0.7 },
+  }[DIR] || { pull: 1.1, cut: true, lens: true, title: 0.9 };
+
   // which shots to draw and how they are joined, for a scroll position y (px) and a time t (s)
   function direct(y, t) {
     const vh = geo.vh, { city } = film.shots, S = film.shots, ok = film.taxiReady;
     const R = { a: city, b: null, mix: 0, mode: 0, on: true };
     film.forceSymbol = false; city.route = null; film.scrimL = 0;
-    const W0s = geo.how.top - vh * 0.5, F0s = geo.foot.top - vh;
-    film.scrimH = portrait && y > geo.about.top - vh * 0.3 && y < W0s ? 1 : 0;
-    film.scrim = y > F0s ? 0.78 : y > W0s ? 0.82 : y > geo.about.top - vh * 0.3 ? 0.74 : y > geo.taxi.top ? (portrait ? 0.62 : 0.45) : 0.3;
     const T0 = geo.taxi.top, T1 = geo.taxi.top + geo.taxi.h - vh;
     const A0 = T1, A1 = geo.about.top + geo.about.h - vh;
-    const W0 = geo.how.top, W1 = geo.how.top + geo.how.h - vh;
+    const W0 = geo.how.top, Ws = W0 - vh * 0.35, Wend = geo.how.top + geo.how.h;
     const F0 = geo.foot.top - vh;
+    film.scrimH = portrait && y > geo.about.top - vh * 0.3 && y < Ws ? 1 : 0;
+    film.scrim = y > F0 ? 0.78 : y > Ws ? 0.82 : y > geo.about.top - vh * 0.3 ? 0.74 : y > geo.taxi.top ? (portrait ? 0.62 : 0.45) : 0.3;
+    // every beat is updated on every frame, wherever the visitor is, so none is ever left half way
+    const k = seg(y, T0, T1);
+    const inTaxi = y >= T0 && y < A0 + 1;
+    const bPull = beat('pull', y >= T0, t, R5.pull, R5.pull * 0.7);
+    const bT1 = beat('t1', inTaxi && bPull > 0.5 && k < 0.5, t, R5.title, 0.35);
+    const bT2 = beat('t2', inTaxi && k >= 0.52 && y < T1 + vh * 0.05, t, R5.title, 0.35);
+    const bCut = R5.cut ? (k >= 0.5 ? 1 : 0) : beat('cut', k >= 0.5, t, 0.5);
+    const bCoast = beat('coast', y > A0 + vh * 0.04, t, R5.pull, R5.pull * 0.7);
+    const bHead = beat('head', y > A0 + vh * 0.04 && bCoast > 0.55 && y < Ws, t, 0.8, 0.4);
+    const bHowIn = beat('howIn', y >= Ws, t, R5.pull, R5.pull * 0.7);
+    const st = howState.step;
+    const h4 = beat('h4', st >= 3, t, 2.6, 0.9);
+    const h3 = beat('h3', st >= 2 || h4 > 0, t, 1.7, 0.8);
+    const h2 = beat('h2', st >= 1 || h3 > 0, t, 0.9, 0.5);
+    const h1 = beat('h1', st >= 0 || h2 > 0, t, 1.0, 0.5);
     // 1. the opening: the camera slides forward by itself for a few seconds, and on with the scroll
     if (city.words) city.words.k = 0;
     film.knock.k = 0;
@@ -288,91 +321,97 @@ export function run(film, { lenisRaf } = {}) {
     }
     if (!ok) { Object.assign(city.cam, cityCam, { dolly: 0.13, zoom: 1.1 }); return R; }
     const { roof, side, coast } = S;
-    // 2. the taxi chapter: a focus pull from the city to the street; beside the moving taxi; a cut on the
-    //    movement to its roof; a slow push-in to the screen
-    if (y < A0 + 1) {
-      const k = seg(y, T0, T1);
-      const q = seg(k, 0, 0.11);
-      if (k < 0.11) {
-        Object.assign(city.cam, cityCam, { dolly: 0.13, zoom: 1.097, focus: keys(q, [[0, 0.05], [0.5, 0.95]]), aperture: keys(q, [[0, 0], [0.2, 46]]), maxR: 34 });
-        Object.assign(side.cam, { pivot: 0.34, at: film.sideAt, x: 0, y: 0, toK: 0, zoom: portrait ? 1 : 1.05, dolly: 0, focus: keys(q, [[0.5, 0.0], [1, 0.34]]), aperture: keys(q, [[0.5, 46], [1, 0]]), maxR: 30 });
-        reveal(t1, 0); reveal(t2, 0);
-        return { a: city, b: side, mix: smooth(seg(q, 0.42, 0.62)), mode: 0 };
-      }
-      if (k < 0.6) {
-        // beside the taxi on the corniche: a slow, steady push towards the screen while the first title rises line by line
-        const p1 = seg(k, 0.11, 0.6);
-        Object.assign(side.cam, { pivot: 0.34, at: film.sideAt, x: 0, y: 0, toK: 0, zoom: portrait ? 1 + 0.08 * inout(p1) : 1.05 + 0.3 * inout(p1), dolly: 0.1 * p1, focus: 0.34, aperture: 0, maxR: 0 });
-        const into = seg(k, 0.15, 0.3), out = seg(k, 0.5, 0.58);
-        reveal(t1, into, out); reveal(t2, 0);
-        film.scrimL = portrait ? 0 : 0.55 * smooth(seg(k, 0.12, 0.2)) * (1 - smooth(seg(k, 0.52, 0.6)));
-        return { a: side, mix: 0, mode: 0 };
-      }
-      const p2 = seg(k, 0.6, 1);
+    const roofEnd = { at: film.faceAt, to: roofTo, toK: 1, pivot: 0, x: 0, y: 0, dolly: 0.16, zoom: 1.15 + (portrait ? 0.25 : 1.0), focus: 0.44, aperture: 0, maxR: 30 };
+    // 2. the taxi chapter: from the city to the street (a focus pull, played as the chapter arrives); beside the
+    //    moving taxi with a gentle push-in that follows the scroll; a cut on the movement to its roof; a push-in to the screen
+    if (inTaxi) {
+      const q = inout(bPull);
+      const sideCam = { pivot: 0.34, at: film.sideAt, x: 0, y: 0, toK: 0, zoom: (portrait ? 1 : 1.05) + (portrait ? 0.06 : 0.2) * inout(seg(k, 0, 0.5)), dolly: 0.08 * seg(k, 0, 0.5), focus: 0.34, aperture: 0, maxR: 0 };
+      const p2 = seg(k, 0.5, 1);
       roof.screen.power = 1; roof.screen.wipe = 2;
-      Object.assign(roof.cam, { at: film.faceAt, to: roofTo, toK: inout(p2), pivot: 0, x: 0, y: 0, dolly: 0.04 + 0.12 * inout(p2),
-        zoom: 1.15 + (portrait ? 0.25 : 1.0) * inout(p2), focus: 0.44, aperture: 0, maxR: 30 });
-      reveal(t1, 0); reveal(t2, seg(k, 0.78, 0.88), seg(k, 0.95, 0.995));
-      film.scrimL = portrait ? 0 : 0.45 * smooth(seg(k, 0.74, 0.8)) * (1 - smooth(seg(k, 0.95, 0.995)));
-      if (y <= T1) return { a: roof, mix: 0, mode: 0 };
+      Object.assign(roof.cam, { at: film.faceAt, to: roofTo, toK: inout(p2), pivot: 0, x: 0, y: 0, dolly: 0.04 + 0.12 * inout(p2), zoom: 1.15 + (portrait ? 0.25 : 1.0) * inout(p2), focus: 0.44, aperture: 0, maxR: 30 });
+      reveal(t1, inout(bT1)); reveal(t2, inout(bT2));
+      film.scrimL = portrait ? 0 : 0.55 * Math.max(smooth(bT1), smooth(bT2) * 0.82);
+      if (bCut >= 1 || (bCut > 0 && !R5.cut)) {
+        Object.assign(side.cam, sideCam);
+        return bCut >= 1 ? { a: roof, mix: 0, mode: 0 } : { a: side, b: roof, mix: smooth(bCut), mode: 0 };
+      }
+      Object.assign(side.cam, sideCam);
+      if (q < 1) {
+        if (R5.lens) {
+          Object.assign(city.cam, cityCam, { dolly: 0.13, zoom: 1.097, focus: keys(q, [[0, 0.05], [0.5, 0.95]]), aperture: keys(q, [[0, 0], [0.2, 46]]), maxR: 34 });
+          Object.assign(side.cam, { focus: keys(q, [[0.5, 0.0], [1, 0.34]]), aperture: keys(q, [[0.5, 46], [1, 0]]), maxR: 30 });
+          return { a: city, b: side, mix: smooth(seg(q, 0.42, 0.62)), mode: 0 };
+        }
+        Object.assign(city.cam, cityCam, { dolly: 0.13, zoom: 1.097 });
+        return { a: city, b: side, mix: q, mode: 0 };
+      }
+      return { a: side, mix: 0, mode: 0 };
     }
     reveal(t1, 0); reveal(t2, 0);
-    // 3. About: a focus pull from the roof to the coast road by day
-    if (y < W0) {
-      const a = seg(y, A0, A1), q = seg(a, 0, 0.28);
-      roof.screen.power = 1;
-      Object.assign(roof.cam, { at: film.faceAt, to: roofTo, toK: 1, dolly: 0.16, zoom: 1.15 + (portrait ? 0.25 : 1.0), focus: keys(q, [[0, 0.44], [0.5, 1.0]]), aperture: keys(q, [[0, 0], [0.4, 46]]), maxR: 30 });
-      if (coast) { coast.cam.zoom = 1.07 - 0.05 * a; coast.cam.flat = keys(q, [[0.45, 26], [1, 0]]); }
-      const ah = seg(a, 0.3, 0.42) * (1 - seg(a, 0.9, 1));
-      setOpacity(aboutHead, ah, (1 - ah) * 14);
-      // the coast clip may still be on its way on a slow connection: the roof holds until it arrives
+    // 3. About: from the roof to the coast road by day, played as About arrives; its words follow at once
+    if (y < Ws) {
+      roof.screen.power = 1; roof.screen.wipe = 2;
+      const q = inout(bCoast), a = seg(y, A0, Ws);
+      Object.assign(roof.cam, roofEnd);
+      setOpacity(aboutHead, smooth(bHead), (1 - smooth(bHead)) * 14);
       if (!coast) return { a: roof, mix: 0, mode: 0 };
-      // between About and How it works (the last screen of About): a focus pull from the coast to the roof
-      if (y > A1) {
-        const u = seg(y, A1, W0);
-        coast.cam.flat = keys(u, [[0, 0], [0.5, 26]]);
-        roof.screen.power = 0; roof.screen.wipe = 0;
-        Object.assign(roof.cam, { at: film.faceAt, to: [0.5, 0.45], toK: 1, dolly: 0.06, zoom: portrait ? 1.25 : 1.7, focus: keys(u, [[0.5, 0.0], [1, 0.44]]), aperture: keys(u, [[0.5, 46], [1, 0]]), maxR: 30 });
-        return { a: coast, b: roof, mix: smooth(seg(u, 0.4, 0.6)), mode: 0 };
+      coast.cam.zoom = 1.07 - 0.05 * a;
+      if (q >= 1) { coast.cam.flat = 0; return { a: coast, mix: 0, mode: 0 }; }
+      if (R5.lens) {
+        Object.assign(roof.cam, { focus: keys(q, [[0, 0.44], [0.5, 1.0]]), aperture: keys(q, [[0, 0], [0.4, 46]]) });
+        coast.cam.flat = keys(q, [[0.45, 26], [1, 0]]);
+        return { a: roof, b: coast, mix: smooth(seg(q, 0.4, 0.6)), mode: 0 };
       }
-      if (a < 0.28) return { a: roof, b: coast, mix: smooth(seg(q, 0.4, 0.6)), mode: 0 };
-      return { a: coast, mix: 0, mode: 0 };
+      coast.cam.flat = 0;
+      return { a: roof, b: coast, mix: q, mode: 0 };
     }
-    setOpacity(aboutHead, 0);
-    // 4. How it works, in four equal steps
+    setOpacity(aboutHead, smooth(bHead));
+    // 4. How it works: the film follows the step that is showing; each change plays by itself in time
     if (y < F0) {
-      const w = seg(y, W0, W1);
-      if (y > geo.how.top + geo.how.h) return { ...R, on: false };   // the next sections cover the canvas
+      if (y > Wend) return { ...R, on: false };   // the next sections cover the canvas
+      // direction a: the steps scroll past over the film, so the film darkens a little where the words run
+      if (DIR === 'a') { if (portrait) film.scrimH = 1; else film.scrimL = 0.55 * smooth(bHowIn); }
+      // the four steps as one virtual timeline (the version 4 moves): the face lights, the loop runs, the camera
+      // closes on the symbol and finds the same light in the city, and that light travels its route
+      const w = h4 > 0 ? 0.75 + 0.25 * h4 : h3 > 0 ? 0.5 + 0.25 * h3 : 0.18 * h1 + 0.3 * h2;
       const base = { at: film.faceAt, to: [0.5, 0.45], toK: 1, pivot: 0, x: 0, y: 0, focus: 0.44, aperture: 0, maxR: 30 };
+      let r;
       if (w < 0.5) {
-        // step 1: the advertisement arrives, the face lights row by row; step 2: the loop runs on its clock
         roof.screen.power = 1; roof.screen.wipe = inout(seg(w, 0.03, 0.18));
         Object.assign(roof.cam, base, { dolly: 0.06 + 0.06 * w, zoom: (portrait ? 1.25 : 1.7) + (portrait ? 0.1 : 0.25) * w });
-        return { a: roof, mix: 0, mode: 0 };
-      }
-      if (w < 0.57) {
-        // step 3: the camera closes on the orange symbol; it softens into a disc of light...
+        r = { a: roof, mix: 0, mode: 0 };
+      } else if (w < 0.57) {
         film.forceSymbol = true;
         roof.screen.power = 1; roof.screen.wipe = 2;
         const zin = inout(seg(w, 0.5, 0.57));
         Object.assign(roof.cam, base, { at: film.symbolAt, toK: 1, to: [0.5, 0.5], dolly: 0.09, zoom: (portrait ? 1.35 : 1.82) + (portrait ? 2.4 : 3.0) * zin,
           aperture: lerp(0, 60, seg(w, 0.53, 0.57)), maxR: lerp(30, 44, seg(w, 0.53, 0.57)), focus: lerp(0.44, 0.0, seg(w, 0.53, 0.57)) });
-        return { a: roof, mix: 0, mode: 0 };
+        r = { a: roof, mix: 0, mode: 0 };
+      } else {
+        const zout = inout(seg(w, 0.57, 0.67));
+        Object.assign(city.cam, cityCam, { at: portAt, to: [0.5, 0.5], toK: 1 - zout, dolly: 0.02 * zout + 0.02 * seg(w, 0.67, 0.75), zoom: lerp(9, 1.15, zout),
+          focus: lerp(0.9, 0.05, seg(w, 0.58, 0.67)), aperture: lerp(60, 0, seg(w, 0.62, 0.68)), maxR: 44 });
+        const s4 = seg(w, 0.75, 1);
+        if (w > 0.75) Object.assign(city.cam, { x: -0.025 * inout(s4), zoom: 1.15 - 0.03 * s4 });
+        city.route = { pts: routePts, p: seg(w, 0.77, 0.97), k: seg(w, 0.75, 0.78) };
+        r = { a: city, mix: 0, mode: 0 };
       }
-      // ...and the same disc is a light in the city at night: the camera pulls back and the lens finds the city
-      // (the pull-back ends well before step 4, so step 3 holds on the city for a moment)
-      const zout = inout(seg(w, 0.57, 0.67));
-      Object.assign(city.cam, cityCam, { at: portAt, to: [0.5, 0.5], toK: 1 - zout, dolly: 0.02 * zout + 0.02 * seg(w, 0.67, 0.75), zoom: lerp(9, 1.15, zout),
-        focus: lerp(0.9, 0.05, seg(w, 0.58, 0.67)), aperture: lerp(60, 0, seg(w, 0.62, 0.68)), maxR: 44 });
-      // step 4: that light travels its route through the city, the camera sliding slowly beside it
-      const s4 = seg(w, 0.75, 1);
-      if (w > 0.75) Object.assign(city.cam, { x: -0.025 * inout(s4), zoom: 1.15 - 0.03 * s4 });
-      city.route = { pts: routePts, p: seg(w, 0.77, 0.97), k: seg(w, 0.75, 0.78) };
-      return { a: city, mix: 0, mode: 0 };
+      // arriving from About: the coast hands over to the roof (a focus pull or a dissolve), played in time
+      const q = inout(bHowIn);
+      if (q < 1 && coast && r.a === roof) {
+        if (R5.lens) {
+          coast.cam.flat = keys(q, [[0, 0], [0.5, 26]]);
+          Object.assign(roof.cam, { focus: keys(q, [[0.5, 0.0], [1, 0.44]]), aperture: keys(q, [[0.5, 46], [1, 0]]) });
+          return { a: coast, b: roof, mix: smooth(seg(q, 0.4, 0.6)), mode: 0 };
+        }
+        coast.cam.flat = 0;
+        return { a: coast, b: roof, mix: q, mode: 0 };
+      }
+      return r;
     }
     // 5. the bookend: the opening picture returns and the camera comes back to rest, in full focus
     city.route = null;
-    if (y < F0) return { ...R, on: false };
     const f = seg(y, F0, geo.foot.top + geo.foot.h - vh);
     Object.assign(city.cam, cityCam, { dolly: 0.1 * (1 - inout(f)), zoom: 1.0 + 0.1 * (1 - inout(f)),
       aperture: 0 });   // the skyline stays sharp to the very end
@@ -395,7 +434,7 @@ export function run(film, { lenisRaf } = {}) {
     if (B_) r.b.render(B_, t);
     composite(stage, A_, B_, { mix: r.mix, mode: r.mode, scrimB: film.scrim ?? 0.3, scrimT: 0.4, scrimH: film.scrimH || 0, scrimL: film.scrimL || 0, knock: film.knock });
     if (film.video && !capture) {
-      const near = y > geo.taxi.top + geo.taxi.h - geo.vh * 2.5 && y < geo.how.top + geo.vh * 0.5;
+      const near = y > geo.taxi.top - geo.vh * 0.5 && y < geo.how.top + geo.vh * 0.5;
       const on = near || r.a === film.shots.coast || (r.b === film.shots.coast && r.mix > 0);
       film.wantVideo = on;
       if (on && film.video.paused && !film.video.seeking) film.video.play().catch(() => {});
@@ -419,7 +458,7 @@ export function run(film, { lenisRaf } = {}) {
     const t = (now - t0) / 1000, y = Math.round(scrollY);
     const clock = film.taxiReady ? loopAt(t) : { index: 0, k: 0 };
     const vid = film.video && !film.video.paused ? Math.floor(film.video.currentTime * 30) : -1;
-    const key = `${y}|${t < Math.max(16.5, film.animUntil || 0) ? Math.round(t * 60) : 'r'}|${clock.index}|${Math.round(clock.k * 8)}|${vid}|${film.ready}|${film.taxiReady}|${film.sharpened}|${film.wordsV || 0}|${innerWidth}x${innerHeight}`;
+    const key = `${y}|${t < Math.max(16.5, film.animUntil || 0, film.busyUntil || 0) ? Math.round(t * 60) : 'r'}|${clock.index}|${Math.round(clock.k * 8)}|${vid}|${film.ready}|${film.taxiReady}|${film.sharpened}|${film.wordsV || 0}|${howState.step}|${innerWidth}x${innerHeight}`;
     const dt = now - last; last = now;
     if (key === lastKey) { if (dt > 4 && dt < 200) base += (dt - base) * 0.05; return; }   // the display's own pace, measured on idle frames
     lastKey = key;

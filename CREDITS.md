@@ -11,10 +11,8 @@ Every photograph and video on the site comes from Unsplash or Pexels. Both licen
 | Taxi chapter, About, How it works, close-ups, Why, Brands, Contact: taxi roof at night (`roof-logo`, `roof-text`, `roof-tag`, `screen-face`, `roof-light`) | https://unsplash.com/photos/Dzw3Jv5uFfU | Masahiro Miyagi | Unsplash Licence | Original roof sign and its reflection removed; cropped above the windows (stickers); Move Media screen and its reflection added; phone versions extend the out-of-focus background |
 | Close-ups: LED pixels (`led-pixels`) | https://unsplash.com/photos/pdTWuF8TG0c | Bernard Hermant | Unsplash Licence | Re-lit to the brand orange |
 | Close-ups: LED module at a raking angle (`led-rake`) | https://unsplash.com/photos/Q660Btkw6Vk | Engin Akyurt | Unsplash Licence | Re-lit: red emitters at the brand orange, others off |
-| Coverage: Beirut from the air (`beirut-aerial`) | https://unsplash.com/photos/KqEYj1VHA_o | Piotr Chrobot | Unsplash Licence | Graded |
-| Coverage: the bay from the hills (`jounieh`) | https://unsplash.com/photos/EYGHnAI0zDE | Anna Danielyan | Unsplash Licence | Graded |
-| Why, Coverage, Retailers: a street in central Beirut (`downtown`) | https://unsplash.com/photos/HCG9r3-juGA | Joe Boshra | Unsplash Licence | Graded |
-| Coverage, Restaurants and cafes: Beirut skyline at dusk (`skyline-dusk`) | https://unsplash.com/photos/vL5q8X78YBA | Christelle Hayek | Unsplash Licence | Graded |
+| Why, Retailers: a street in central Beirut (`downtown`) | https://unsplash.com/photos/HCG9r3-juGA | Joe Boshra | Unsplash Licence | Graded |
+| Restaurants and cafes: Beirut skyline at dusk (`skyline-dusk`) | https://unsplash.com/photos/vL5q8X78YBA | Christelle Hayek | Unsplash Licence | Graded |
 | Events: night traffic out of focus, 8-second loop (`traffic-720`, `traffic-tall`, `traffic-poster`) | https://www.pexels.com/video/blurred-urban-night-traffic-with-colorful-bokeh-32172976/ | as credited on the Pexels page | Pexels Licence | Trimmed to a seamless 8-second loop, graded; the orange light is a real LED sign, out of focus and unreadable |
 
 ## Downloaded but not used
@@ -48,3 +46,5 @@ Kept in `v4-sources/raw` and `v4-sources/models` on Sami's laptop. Each clip is 
 | File | Source | Author | Licence | Use |
 |---|---|---|---|---|
 | Silver taxi with a rooftop screen on the Beirut corniche at night (`src/media4/side-plate-2400.jpg`, `side-depth.png`, `src/img/taxi-wide-*`, `taxi-tall-*`, `contact-taxi-*`) | Provided by Sami Haddad on 3 December 2026 (an AI-generated image, used at his request) | Sami Haddad | Owned by Move Media | Version 4: the taxi chapter after the opening, the backup page, the menu preview, Who it is for, and beside the contact form. Enlarged four times (Real-ESRGAN), the screen replaced with the master horizontal logo on black as the brand guide sets for taxi screens, the orange glare of the old screen toned down, the background softened with a lens blur, and the colour made darker and calmer. The depth map was drawn from the car outline. |
+
+Version 5 (9 December 2026): Coverage was removed, and with it the two pictures used only there (`beirut-aerial`, Piotr Chrobot; `jounieh`, Anna Danielyan). They are no longer part of the site.
