@@ -48,3 +48,12 @@ Kept in `v4-sources/raw` and `v4-sources/models` on Sami's laptop. Each clip is 
 | Silver taxi with a rooftop screen on the Beirut corniche at night (`src/media4/side-plate-2400.jpg`, `side-depth.png`, `src/img/taxi-wide-*`, `taxi-tall-*`, `contact-taxi-*`) | Provided by Sami Haddad on 3 December 2026 (an AI-generated image, used at his request) | Sami Haddad | Owned by Move Media | Version 4: the taxi chapter after the opening, the backup page, the menu preview, Who it is for, and beside the contact form. Enlarged four times (Real-ESRGAN), the screen replaced with the master horizontal logo on black as the brand guide sets for taxi screens, the orange glare of the old screen toned down, the background softened with a lens blur, and the colour made darker and calmer. The depth map was drawn from the car outline. |
 
 Version 5 (9 December 2026): Coverage was removed, and with it the two pictures used only there (`beirut-aerial`, Piotr Chrobot; `jounieh`, Anna Danielyan). They are no longer part of the site.
+
+## Version 6 (9 December 2026)
+
+Two of the clips downloaded with permission on 28 November 2026 (see above, kept in `v4-sources/raw` on Sami's laptop) are now used. Graded so they sit with the rest of the film (slightly lower contrast and saturation, a touch warmer), trimmed, no sound, encoded with faststart.
+
+| File | Source | Author | Licence | Use |
+|---|---|---|---|---|
+| `src/media4/traffic-day-1080.mp4`, `traffic-day-720.mp4`, `traffic-day-poster.jpg` (Beirut traffic by day, 9 s) | https://www.pexels.com/video/5681670/ | Herve Piglowski | Pexels Licence | Concept A: under the figures and in Who it is for (Retailers) |
+| `src/media4/bay-day-1080.mp4`, `bay-day-720.mp4`, `bay-day-poster.jpg` (the bay from the hills, a slow pan, 10 s) | https://www.pexels.com/video/5649314/ | Herve Piglowski | Pexels Licence | Concept A: the night turns into day ("Bright by day and by night"), and Who it is for (Restaurants and cafes) |
