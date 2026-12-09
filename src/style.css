@@ -363,7 +363,7 @@ html:not(.gl) .st-words .w { opacity: 1; }
 .gal img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
 .gal figcaption { margin-top: 10px; font-size: 13px; line-height: 1.4; color: var(--mute-l); max-width: 26em; }
 .detail .b-copy { text-align: center; }
-.gl .detail .b-title { margin: 0 auto; }
+.gl .detail .b-title { margin: 0 auto; width: fit-content; }
 /* steps 1 and 2 stand under the window, in ink */
 .story-b .step-beat .b-copy { bottom: clamp(100px, 13vh, 140px); }
 /* the two faces meet in the middle */
@@ -390,3 +390,22 @@ html:not(.gl) .duo { position: static; margin-bottom: 32px; }
   .gl .cards .card { width: 72vw; }
   .gl .beat.detail .b-copy { top: 88px; translate: none; }
 }
+
+/* ---------- version 6 build: the printed paper (never a picture) ----------
+   The white is the window's own shadow; the printed surface lies over it and stops at the edge of the window. */
+.gl .paper .window { z-index: 0; }
+.paper-deco { position: absolute; inset: 0; z-index: 1; overflow: hidden; }
+/* a matrix of unlit dots, like the face of the screen when it is off, moving at a third of the scroll */
+.paper-dots { position: absolute; left: 0; right: 0; top: 0; height: calc(100% + 14px); background-image: radial-gradient(circle at 7px 7px, rgba(11, 11, 12, 0.085) 1.35px, rgba(11, 11, 12, 0) 1.9px); background-size: 14px 14px; will-change: transform; }
+/* one very large pale line of type, travelling sideways with the scroll behind the words */
+.paper-run { position: absolute; left: 0; top: 56%; margin: 0; white-space: nowrap; font-weight: 700; font-size: clamp(150px, 23vw, 400px); line-height: 0.8; letter-spacing: -0.05em; color: rgba(11, 11, 12, 0.045); will-change: transform; }
+/* the running foot of the page: the part of the story on the left, the company on the right, each over a hairline */
+.paper-frame { position: absolute; left: var(--pad); right: var(--pad); bottom: 30px; display: flex; justify-content: space-between; font-size: 12px; line-height: 1; letter-spacing: 0.02em; color: rgba(11, 11, 12, 0.62); }
+.paper-frame span { flex: 0 0 36%; padding-top: 10px; border-top: 1px solid rgba(11, 11, 12, 0.14); }
+.paper-frame .pf-place { text-align: right; }
+@media (max-width: 700px) { .paper-run { top: 60%; font-size: 46vw; } .paper-frame { bottom: 22px; } .paper-frame span { flex-basis: 40%; font-size: 11px; white-space: nowrap; }
+  /* on a phone the photographs travel under the title, never across it */
+  .gl .gal { top: 196px; overflow: hidden; } }
+/* the figures stand in white over the traffic of Beirut */
+.gl .beat[data-beat="figures"] .b-copy { text-shadow: 0 2px 30px rgba(11, 11, 12, 0.5); }
+.gl .beat[data-beat="figures"] .fig > span { color: #fff; font-size: clamp(18px, 1.5vw, 24px); }

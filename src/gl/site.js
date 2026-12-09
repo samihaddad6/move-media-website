@@ -4,7 +4,6 @@
 // is directed by the concept's own film (gl/film-a.js, gl/film-b.js), reading the same scroll position as the words.
 import { Stage, PhotoShot, FilmShot, composite, loadImage, softness } from './gl.js';
 import { makeContent, loopAt } from './screen.js';
-import { filmA } from './film-a.js';
 import { filmB } from './film-b.js';
 import gsap from 'gsap';
 
@@ -39,23 +38,17 @@ const MEDIA = {
   'roof-tall-geo.json': new URL('../media4/roof-tall-geo.json', import.meta.url).href,
   'side-plate-2400.jpg': new URL('../media4/side-plate-2400.jpg', import.meta.url).href,
   'side-depth.png': new URL('../media4/side-depth.png', import.meta.url).href,
-  'coast-highway-1080.mp4': new URL('../media4/coast-highway-1080.mp4', import.meta.url).href,
-  'coast-highway-720.mp4': new URL('../media4/coast-highway-720.mp4', import.meta.url).href,
-  'coast-poster.jpg': new URL('../media4/coast-poster.jpg', import.meta.url).href,
   'traffic-day-1080.mp4': new URL('../media4/traffic-day-1080.mp4', import.meta.url).href,
   'traffic-day-720.mp4': new URL('../media4/traffic-day-720.mp4', import.meta.url).href,
   'traffic-day-poster.jpg': new URL('../media4/traffic-day-poster.jpg', import.meta.url).href,
-  'bay-day-1080.mp4': new URL('../media4/bay-day-1080.mp4', import.meta.url).href,
-  'bay-day-720.mp4': new URL('../media4/bay-day-720.mp4', import.meta.url).href,
-  'bay-day-poster.jpg': new URL('../media4/bay-day-poster.jpg', import.meta.url).href,
   'logo-h-dark.svg': new URL('../media4/logo-h-dark.svg', import.meta.url).href,
   'symbol-orange.svg': new URL('../media4/symbol-orange.svg', import.meta.url).href,
 };
 const url = (f) => MEDIA[f] || M(f);
-// the footage each concept uses (concept B tells its story with photographs and the live screen)
-const CLIPS = { a: ['bay', 'traffic'], b: [] };
-const CLIP_FILE = { coast: 'coast-highway', traffic: 'traffic-day', bay: 'bay-day' };
-const CLIP_POSTER = { coast: 'coast-poster.jpg', traffic: 'traffic-day-poster.jpg', bay: 'bay-day-poster.jpg' };
+// the footage: the traffic of Beirut by day, behind the figures
+const CLIPS = { b: ['traffic'] };
+const CLIP_FILE = { traffic: 'traffic-day' };
+const CLIP_POSTER = { traffic: 'traffic-day-poster.jpg' };
 
 export function supported() {
   try { const c = document.createElement('canvas').getContext('webgl2'); return !!c; } catch (e) { return false; }
@@ -76,7 +69,7 @@ export async function prepare(onProgress) {
   const Q = new URLSearchParams(location.search);
   const capture = Q.has('capture');
   const portrait = innerWidth / innerHeight < 0.8;
-  const concept = document.querySelector('.story')?.dataset.concept || 'a';
+  const concept = document.querySelector('.story')?.dataset.concept || 'b';
   const canvas = document.createElement('canvas');
   canvas.className = 'film'; canvas.setAttribute('aria-hidden', 'true');
   document.body.prepend(canvas);
@@ -248,7 +241,7 @@ export function run(film, { story } = {}) {
   // where the screen settles in the roof close-up: higher on wide screens, so the words below it have the dark roof
   const roofTo = portrait ? [0.5, 0.42] : [0.5, 0.33];
   const ctx = { film, portrait, cityCam, roofTo, portAt, routePts, routeHead, fleetPts, seg, smooth, inout, lerp, keys, clamp };
-  const director = { a: filmA, b: filmB }[film.concept] || filmA;
+  const director = filmB;
 
   function direct(y, t) {
     const vh = geo.vh, { city } = film.shots;

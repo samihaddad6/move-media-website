@@ -1,5 +1,6 @@
-"""Click, keyboard, form and layout checks, in Chrome at 1024 x 768 (or 375 x 812 with the argument m). Version 5:
-Coverage is gone; no text may overlap other text; no full-screen picture may be left behind; no trail on a phone."""
+"""Click, keyboard, form and layout checks, in Chrome at 1024 x 768 (or 375 x 812 with the argument m). Version 6:
+the story in the middle of the page; no text may overlap other text along it; the header follows the paper and the
+film; the menu reveal only with a mouse; Coverage stays removed."""
 import asyncio, subprocess, time, json, sys
 from playwright.async_api import async_playwright
 
@@ -25,7 +26,7 @@ async def main():
             pg.on('pageerror', lambda e: errs.append(str(e)))
             pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
             await pg.goto('http://localhost:8771/'); await pg.wait_for_timeout(6000)
-            ok('the film layer runs (version 5)', await pg.evaluate("document.documentElement.classList.contains('gl')"))
+            ok('the film layer runs (version 6)', await pg.evaluate("document.documentElement.classList.contains('gl')"))
 
             hit = await pg.evaluate("()=>{const e=document.elementFromPoint(innerWidth/2,innerHeight/2);return {inMenu:!!e.closest('#menu'),tag:e.tagName,cls:e.className}}")
             ok('closed menu does not cover the page', not hit['inMenu'], str(hit))
@@ -106,7 +107,7 @@ async def main():
                 await pg.evaluate(f'scrollTo(0,{y})'); await pg.wait_for_timeout(900)
                 r = await pg.evaluate('''() => {
                   const vis = (e) => { const s = getComputedStyle(e); if (s.visibility === 'hidden' || s.display === 'none' || +s.opacity < 0.2) return false; let p = e.parentElement; while (p) { const q = getComputedStyle(p); if (+q.opacity < 0.2 || q.visibility === 'hidden') return false; p = p.parentElement; } return true; };
-                  const els = [...document.querySelectorAll('main h1, main h2, main h3, main p, main figcaption, main .how-num, main label, .foot p, .foot a')].filter((e) => !e.closest('.hero-text') && vis(e));
+                  const els = [...document.querySelectorAll('main h1, main h2, main h3, main p, main figcaption, main .step-n, main label, .foot p, .foot a')].filter((e) => !e.closest('.hero-text') && !e.closest('.paper') && vis(e));
                   const R = els.map((e) => [e, e.getBoundingClientRect()]).filter(([, b]) => b.width > 2 && b.height > 2 && b.bottom > 70 && b.top < innerHeight - 4);
                   const out = [];
                   for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) {
@@ -116,24 +117,32 @@ async def main():
                   }
                   return out; }''')
                 bad += [f'{y}: {x}' for x in r]
-                y += int(VH * 0.5)
+                y += int(VH * 0.37)
             ok('no text overlaps other text, from the top to the footer', not bad, '; '.join(bad[:4]))
 
             # keyboard order from the top
             await pg.goto('http://localhost:8771/'); await pg.wait_for_timeout(6000)
-            ok('the film layer runs (version 5)', await pg.evaluate("document.documentElement.classList.contains('gl')"))
+            ok('the film layer runs (version 6)', await pg.evaluate("document.documentElement.classList.contains('gl')"))
             order = []
             for _ in range(4):
                 await pg.keyboard.press('Tab')
                 order.append(await pg.evaluate("()=>{const a=document.activeElement;return (a.className||a.tagName)+':'+(a.textContent||'').trim().slice(0,14)}"))
             ok('Tab order: skip link, logo, Menu, Contact', 'skip' in order[0] and 'bar-logo' in order[1] and 'menu-btn' in order[2] and 'Contact' in order[3], ' | '.join(order))
             await pg.keyboard.press('Tab')
-            ok('the next stop is the first line of Who it is for, which opens on focus', await pg.evaluate("()=>document.activeElement.classList.contains('who-row') && document.activeElement.classList.contains('is-open')"))
+            ok('the next stop is the Name field of the contact form', await pg.evaluate("()=>document.activeElement.id") == 'f-name')
             await pg.keyboard.press('Shift+Tab')
             ring = await pg.evaluate("()=>getComputedStyle(document.activeElement).outlineStyle")
             ok('focus outline is visible', ring != 'none', ring)
-            trail = await pg.evaluate("(()=>{const c=document.querySelector('.sky-trail');return c?c.getAttribute('aria-hidden'):'none'})()")
-            ok('the sky trail is decorative only' if not MOB else 'no sky trail on a phone', (trail in ('none', 'true')) if not MOB else trail == 'none', trail)
+            lit = await pg.evaluate("(()=>{const c=document.querySelector('.menu-lit');return c?c.getAttribute('aria-hidden'):'none'})()")
+            ok('the menu reveal is decorative and only with a mouse' if not MOB else 'no menu reveal on a phone', (lit == 'true') if not MOB else lit == 'none', lit)
+            ok('the sky trail of version 5 is gone', await pg.evaluate("!document.querySelector('.sky-trail')"))
+            # the header follows what is under it: the white paper, the film in the window, the traffic, the paper again
+            th = []
+            for name, s_ in [('statement', 1.4), ('step 3 in the city', 9.4), ('figures on the traffic', 15.2), ('who it is for', 17.4)]:
+                await pg.evaluate(f"(()=>{{const st=window.__mmStory;scrollTo(0,Math.round(st.top+{s_}*st.S))}})()"); await pg.wait_for_timeout(1400)
+                th.append((name, await pg.evaluate("document.querySelector('[data-bar]').classList.contains('is-light')")))
+            want = [True, False, False, True]
+            ok('the header is dark on the paper and light on the film', [x for _, x in th] == want, str(th))
             ok('there is no sound switch and no sound', await pg.evaluate("!document.querySelector('[data-sound], .sound-btn, audio')"))
             ok('no script errors', not errs, str(errs[:3]))
             await b.close()

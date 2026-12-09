@@ -2,8 +2,8 @@
 // top; directly under it, in line with it, every row is already lit as a rooftop screen: an orange band with the word
 // running past in ink between black Move Media symbols. Wherever the mouse moves over the menu, a soft, rounded shape
 // uncovers that lit layer. It follows the mouse with a short trail, like a brush that dries behind it: where the mouse
-// has passed, the black closes again by itself in 0.6 to 1 second (a little longer after a quick movement); where the
-// mouse rests, the shape stays open, about 120 px across on a laptop. Our own code, after the idea of the home page of
+// has passed, the black closes again by itself in 1 to 1.6 seconds (a little longer after a quick movement); where the
+// mouse rests, the shape stays open, about 170 px across on a laptop (bigger, with a longer trail, at Sami's request). Our own code, after the idea of the home page of
 // landonorris.com (the helmet under the face).
 // One small canvas, drawn only while the menu is open and something moves; nothing on touch screens or with reduced
 // motion (there the existing lit row of version 4 stays: the tapped row, or the focused or hovered row with a fade).
@@ -30,7 +30,7 @@ export function startMenuReveal(menu, symbolSrc) {
     dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     mask.width = Math.round(W * MS); mask.height = Math.round(H * MS);
-    R = clamp(innerWidth * 0.042, 44, 72);
+    R = clamp(innerWidth * 0.06, 60, 100);   // about 170 px across on a laptop
     strips = links.map((a) => {
       const label = a.querySelector('.ml').textContent;
       const cs = getComputedStyle(a), fs = parseFloat(cs.fontSize);
@@ -71,13 +71,13 @@ export function startMenuReveal(menu, symbolSrc) {
     if (last) {
       const dx = x - last.x, dy = y - last.y, d = Math.hypot(dx, dy), dt = Math.max(1e-3, t - last.t);
       const speed = d / dt;                              // px per second
-      const life = 0.6 + 0.4 * clamp((speed - 300) / 2200);   // quicker movements dry a little later
+      const life = 1.0 + 0.6 * clamp((speed - 300) / 2200);   // a long trail; quicker movements dry a little later
       const steps = Math.min(40, Math.ceil(d / 7));
       for (let i = 1; i <= steps; i++) {
         const k = i / steps;
-        pts.push({ x: last.x + dx * k, y: last.y + dy * k, t: t - (1 - k) * dt, life, r: R * (0.82 + 0.1 * clamp(speed / 2000)) });
+        pts.push({ x: last.x + dx * k, y: last.y + dy * k, t: t - (1 - k) * dt, life, r: R * (0.9 + 0.08 * clamp(speed / 2000)) });
       }
-      if (pts.length > 260) pts.splice(0, pts.length - 260);
+      if (pts.length > 420) pts.splice(0, pts.length - 420);
     }
     last = { x, y, t };
     kick();
@@ -89,7 +89,7 @@ export function startMenuReveal(menu, symbolSrc) {
     if (!open) return;
     const t = now();
     // the head follows the mouse a touch behind it (a soft spring), and opens to its full size where the mouse rests
-    const k = 1 - Math.exp(-1 / 60 * 22);
+    const k = 1 - Math.exp(-1 / 60 * 11);   // a softer spring: the shape drags further behind the mouse
     head.x += (head.tx - head.x) * k; head.y += (head.ty - head.y) * k;
     head.r += ((head.on ? R : 0) - head.r) * (1 - Math.exp(-1 / 60 * (head.on ? 9 : 6)));
     while (pts.length && t - pts[0].t > pts[0].life) pts.shift();

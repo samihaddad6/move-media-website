@@ -6,7 +6,7 @@ export default defineConfig({
   build: {
     target: 'es2020', assetsInlineLimit: 0, cssCodeSplit: true, modulePreload: { polyfill: false },
     rollupOptions: { input: {
-      main: resolve(__dirname, 'index.html'), b: resolve(__dirname, 'b.html'),
+      main: resolve(__dirname, 'index.html'),
       concepts: resolve(__dirname, 'concepts/index.html'),
       ca: resolve(__dirname, 'concepts/a.html'), cb: resolve(__dirname, 'concepts/b.html'), cc: resolve(__dirname, 'concepts/c.html'),
     } },

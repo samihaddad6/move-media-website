@@ -17,9 +17,9 @@ const smooth = (x) => x * x * (3 - 2 * x);
 export function startStory() {
   const root = document.querySelector('.story');
   if (!root || !document.documentElement.classList.contains('gl')) return null;
-  const def = CONCEPTS[root.dataset.concept || 'a'];
+  const def = CONCEPTS[root.dataset.concept || 'b'];
   root.style.setProperty('--len', def.len);
-  document.documentElement.classList.add('story-' + (root.dataset.concept || 'a'));
+  document.documentElement.classList.add('story-' + (root.dataset.concept || 'b'));
   // the anchors (About, How it works, Who it is for) sit on the scroll where their part of the story is fully in
   root.querySelectorAll('.story-at').forEach((a) => { root.prepend(a); });
   const beats = [...root.querySelectorAll('.beat')].map((el) => {
@@ -79,7 +79,7 @@ export function startStory() {
         b.copy.style.transform = `translate3d(0, calc(${drift.toFixed(2)}vh - ${((1 - o) * 28).toFixed(1)}px), 0)`;
       }
     }
-    extra?.(s);
+    extra?.(s, st.S);
     // the 10-second clock beside step 2
     if (timer) {
       const on = def.timer && s >= def.timer[0] && s < def.timer[1];
@@ -95,5 +95,6 @@ export function startStory() {
     return busy;
   };
   rows[0]?.classList.add('on');
+  window.__mmStory = st;
   return st;
 }

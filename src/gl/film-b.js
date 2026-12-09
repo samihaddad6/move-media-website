@@ -1,22 +1,35 @@
-// Concept B, "The window": the film seen through the window in the page (story-b.js draws the paper and the window).
+// "The window": the film seen through the window in the page (story-b.js draws the paper and the window).
 // While the window is the shape of the rooftop screen, the camera frames the screen of the taxi so that it fills the
 // window exactly: the page shows the screen itself. The new advertisement lights row by row, the loop runs; then the
 // window grows to the whole frame while the camera pulls back to the roof of the taxi, closes on the symbol, and the
-// same light is found in the city at night, where the fleet lights up; the light travels its route.
+// same light is found in the city at night, where the fleet lights up; the light travels its route. Later the window
+// opens once more, onto the traffic of Beirut by day, for the figures.
 // s is the position in the story, in screens (see story-def.js).
 import { CONCEPTS, screenWindow } from '../story-def.js';
-const B = CONCEPTS.b.beats;
+import { paperAt } from '../story-b.js';
+const D = CONCEPTS.b, B = D.beats;
 
 export function filmB(c, s, t, R) {
   const { film, portrait, cityCam, roofTo, portAt, routePts, routeHead, fleetPts, seg, smooth, inout, lerp, clamp } = c;
-  const { city, roof } = film.shots;
+  const { city, roof } = film.shots, traffic = film.shots.traffic;
   roof.screen.power = 1; roof.screen.wipe = 2;
   film.scrim = 0; film.scrimL = 0;
+  // the traffic is fetched while the visitor reads the two faces, and plays from just before the window opens
+  if (s > B.step4[0]) film.want.traffic = s > B.figures[0] - 0.7 && s < B.who[0] + 0.1 ? 2 : 1;
   // under the paper: the city as the opening left it (the paper rises over it), then nothing to draw
   if (s < B.step1[0] - 0.4) {
     if (s > 0.6) return { ...R, on: false };
     Object.assign(city.cam, cityCam, { dolly: 0.13, zoom: 1.1 });
     return R;
+  }
+  // the traffic of Beirut, first through the window, then the whole frame, dimmed under the figures
+  if (s > B.figures[0] - 0.5) {
+    if (s > B.who[0] + 0.05 || !traffic) return { ...R, on: false };
+    const P = paperAt(D, s), big = P.win ? P.win.big : 1;
+    traffic.focal = [0.5, 0.55];
+    traffic.cam.zoom = lerp(1.18, 1.04, inout(big)) + 0.06 * seg(s, B.figures[0], B.who[0]);
+    film.scrim = 0.35 * big;
+    return { a: traffic, mix: 0, mode: 0, fade: 1 - 0.46 * smooth(big) };
   }
   if (s > B.faces[0] + 0.3) return { ...R, on: false };
   // the screen of the taxi, framed to fill the window: its panel, in picture coordinates
@@ -28,10 +41,10 @@ export function filmB(c, s, t, R) {
   const panelAt = face(0.5, 0.49), winTo = [0.5, win.cy / innerHeight];
   const m3 = B.step3[0] - 0.42, pull = B.step3[0] + 0.25, sym = B.step3[0] + 0.75, cut = B.step3[0] + 1.05;
   if (s < cut) {
-    let z = zWin, at = panelAt, to = winTo, toK = 1;
-    // step 1: the screen goes dark for a moment as the window opens, then the new advertisement lights row by row
+    let z = zWin, at = panelAt, to = winTo;
+    // step 1: the screen is dark as the window opens, then the new advertisement lights row by row
     const w0 = B.step1[0] + 0.15, w1 = B.step1[0] + 0.85;
-    if (s < w1 + 0.02) { roof.screen.wipe = s < w0 ? 0 : seg(s, w0, w1); }
+    if (s < w1 + 0.02) roof.screen.wipe = s < w0 ? 0 : seg(s, w0, w1);
     // a slow drift as the visitor reads, so the scroll always moves something in the window
     z *= 1 + 0.04 * seg(s, B.step1[0], B.step2[1]);
     // step 3: the window grows to the whole frame and the camera pulls back to the roof of the taxi
@@ -41,7 +54,7 @@ export function filmB(c, s, t, R) {
       at = [lerp(panelAt[0], film.faceAt[0], e), lerp(panelAt[1], film.faceAt[1], e)];
       to = [lerp(winTo[0], roofTo[0], e), lerp(winTo[1], roofTo[1], e)];
     }
-    Object.assign(roof.cam, { at, to, toK, pivot: 0, x: 0, y: 0, dolly: 0.06, zoom: z, focus: 0.44, aperture: 0, maxR: 30 });
+    Object.assign(roof.cam, { at, to, toK: 1, pivot: 0, x: 0, y: 0, dolly: 0.06, zoom: z, focus: 0.44, aperture: 0, maxR: 30 });
     // then it closes on the symbol and the lens lets it go soft, for the match cut
     if (s > sym) {
       film.forceSymbol = true;
