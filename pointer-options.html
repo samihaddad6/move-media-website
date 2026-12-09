@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Move Media · Pointer options (a study, not applied to the site)</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./src/pointer-options.css">
+</head>
+<body>
+<header class="po-head">
+  <p class="po-kicker">Move Media website, version 6 · a study for Sami</p>
+  <h1>Pointer options</h1>
+  <p class="po-lede">Nothing on this page changes the pointer of the website. Choose an option, then move the mouse over the four areas below: links, the menu rows, the white page, the film and the form.</p>
+  <div class="po-switch" role="radiogroup" aria-label="Pointer option">
+    <button type="button" role="radio" data-opt="a" aria-checked="true">1 · The usual pointer</button>
+    <button type="button" role="radio" data-opt="b" aria-checked="false">2 · Orange point</button>
+    <button type="button" role="radio" data-opt="c" aria-checked="false">3 · Point and ring</button>
+    <button type="button" role="radio" data-opt="d" aria-checked="false">4 · Lit pixel beside the pointer</button>
+    <button type="button" role="radio" data-opt="e" aria-checked="false">5 · Nine pixels</button>
+  </div>
+  <p class="po-desc" data-desc aria-live="polite"></p>
+</header>
+
+<main class="po-zones">
+  <section class="po-zone po-white" aria-label="The white page">
+    <p class="po-label">The white page</p>
+    <h2>Move Media is a Lebanese advertising company.</h2>
+    <p>We place double-sided digital LED screens on the roofs of taxis. Brands book space on the screens, and their advertisements travel through the city all day.</p>
+    <p class="po-links"><a href="#contact-demo">Contact</a><a href="#menu-demo">How it works</a><a href="#film-demo">Who it is for</a></p>
+  </section>
+
+  <section class="po-zone po-menu" id="menu-demo" aria-label="The menu rows">
+    <p class="po-label">The menu rows</p>
+    <ul>
+      <li><a href="#menu-demo">About</a></li>
+      <li><a href="#menu-demo">How it works</a></li>
+      <li><a href="#menu-demo">Who it is for</a></li>
+    </ul>
+  </section>
+
+  <section class="po-zone po-film" id="film-demo" aria-label="The film">
+    <video src="./src/video/traffic-720.mp4" muted loop playsinline autoplay preload="metadata" aria-hidden="true"></video>
+    <div class="po-film-text"><p class="po-label">The film</p><p class="po-fig"><strong>Up to 300</strong><span>taxis in the launch fleet</span></p></div>
+  </section>
+
+  <section class="po-zone po-form" id="contact-demo" aria-label="The form">
+    <p class="po-label">The form</p>
+    <form onsubmit="return false">
+      <label>Name<input type="text" autocomplete="off" placeholder="Your name"></label>
+      <label>Message<textarea rows="3" placeholder="Your message"></textarea></label>
+      <button type="button">Send</button>
+    </form>
+  </section>
+</main>
+
+<div class="po-cursor" aria-hidden="true"><i class="po-dot"></i><i class="po-ring"></i><i class="po-px"></i><i class="po-nine"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></i></div>
+<svg class="po-arrow" aria-hidden="true" viewBox="0 0 16 24" width="16" height="24"><path d="M1 1v19l5-5 3.5 7.5 3-1.4L9 13.7h7z" fill="#000" stroke="#fff" stroke-width="1.2"/></svg>
+<script type="module" src="./src/pointer-options.js"></script>
+</body>
+</html>

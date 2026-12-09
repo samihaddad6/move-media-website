@@ -14,6 +14,10 @@ const smooth = (x) => x * x * (3 - 2 * x);
 const inout = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const lerp = (a, b, k) => a + (b - a) * k;
 
+// what the paper is doing right now, for the reveal on the white pages (page-reveal.js): how far it is up, and the
+// window onto the film in px of the browser window, when there is one
+export const paperNow = { on: 0, win: null };
+
 // the paper and its window along the story (s in screens): when the paper is up, when the window opens, when it
 // fills the frame. Shared with the film (gl/film-b.js), so the page and the camera move as one.
 export function paperAt(def, s) {
@@ -43,8 +47,39 @@ export function extraB(root, def) {
   const duoL = root.querySelector('.duo-l'), duoR = root.querySelector('.duo-r');
   const track = root.querySelector('.cards');
   const bar = document.querySelector('[data-bar]'), cue = document.querySelector('.hero-cue');
-  // each photograph: where it sits across the page, and when it enters (each crosses the page in 0.56 of the part)
-  const G = [{ x: 0.05, d: 0.0 }, { x: 0.74, d: 0.14 }, { x: 0.09, d: 0.3 }, { x: 0.735, d: 0.44 }];
+  const galTitle = root.querySelector('.detail .b-title');
+  // Round 2: the photographs travel in lanes. On a laptop, two lanes, one each side of the title (1 and 3 on the
+  // left, 2 and 4 on the right), at two different speeds; on a phone, one lane under the title. Each lane's speed is
+  // worked out from the length of the part so that every caption stays fully in view for as long as possible (about
+  // two seconds at 0.75 screens a second), the photographs fade in with the title and never touch each other, the
+  // title or the running foot.
+  let lay = null;
+  const layout = (W, H, S, phone) => {
+    const GH = galBox.clientHeight;
+    const tr = galTitle.getBoundingClientRect(), side = galBox.offsetTop < 24;   // on a laptop the photographs pass beside the title
+    const items = gal.map((g, i) => {
+      g.style.width = '';
+      let w = g.offsetWidth, x;
+      const right = i % 2 === 1, m = W * (phone ? 0.04 : i < 2 ? 0.035 : right ? 0.06 : 0.045);
+      if (side) w = Math.min(w, right ? W - m - (tr.right + 32) : tr.left - 32 - m);
+      if (w !== g.offsetWidth) g.style.width = `${w.toFixed(0)}px`;
+      x = right ? W - m - w : m;
+      const cap = g.querySelector('figcaption'), img = g.querySelector('picture');
+      return { g, x, b: g.offsetHeight, h: img ? img.offsetHeight : g.offsetHeight * 0.8, c: cap ? cap.offsetHeight : 20 };
+    });
+    const lanes = phone || !side ? [[0, 1, 2, 3]] : [[0, 2], [1, 3]];
+    const A = B.detail[0], E = B.detail[1], gap = phone ? 22 : 48;
+    // the lanes start reading at different moments, so they move at different speeds
+    const starts = lanes.length === 1 ? [A + 0.25] : [A + 0.25, A + 0.45];
+    lanes.forEach((lane, li) => {
+      const first = items[lane[0]], last = items[lane[lane.length - 1]];
+      let run = 0; lane.forEach((k, j) => { items[k].off = run; if (j < lane.length - 1) run += items[k].b + gap; });
+      const v = (run - first.b + GH + last.h + 10) / (E - 0.05 - starts[li]);   // px of photograph per screen of scroll
+      const s0 = starts[li] - first.b / v;
+      lane.forEach((k) => { items[k].v = v; items[k].s0 = s0; items[k].read = (GH - items[k].c) / v; });
+    });
+    return { W, H, S, phone, GH, items };
+  };
   let lastWords = -1, lastPart = '';
   return (s, S) => {
     const W = innerWidth, H = innerHeight, phone = W / H < 0.8;
@@ -61,8 +96,10 @@ export function extraB(root, def) {
       win.style.width = `${w.toFixed(1)}px`; win.style.height = `${h.toFixed(1)}px`;
       win.style.borderRadius = `${lerp(4, 0, big).toFixed(1)}px`;
       // the printed surface stops at the edge of the window, so nothing of it falls on the screen
+      paperNow.win = { x, y, w, h };
       deco.style.clipPath = `path(evenodd, "M0 0H${W}V${H}H0Z M${x.toFixed(1)} ${y.toFixed(1)}h${w.toFixed(1)}v${h.toFixed(1)}h${(-w).toFixed(1)}Z")`;
-    } else { win.style.width = '0px'; win.style.height = '0px'; deco.style.clipPath = 'none'; }
+    } else { win.style.width = '0px'; win.style.height = '0px'; deco.style.clipPath = 'none'; paperNow.win = null; }
+    paperNow.on = P.on;
     // the printed surface: the dots move at a third of the scroll, the pale line sideways at half of it
     const px = s * (S || H);
     dots.style.transform = `translate3d(0, ${(-(px * 0.33) % 14).toFixed(1)}px, 0)`;
@@ -79,15 +116,17 @@ export function extraB(root, def) {
     const p = seg(s, B.statement[0] + 0.15, B.statement[1] - 0.5), n = words.length;
     const key = Math.round(p * 400);
     if (key !== lastWords) { lastWords = key; words.forEach((wd, i) => { wd.style.opacity = (0.16 + 0.84 * smooth(clamp(p * (n + 3) - i))).toFixed(3); }); }
-    // 3. the photographs of the screen drift up past the title
-    const u = (s - B.detail[0]) / (B.detail[1] - B.detail[0]), GH = galBox?.clientHeight || H;
-    gal.forEach((g, i) => {
-      const k = G[i], gh = g.offsetHeight || H * 0.4;
-      const top = GH * 1.02 - ((u - k.d) / 0.56) * (GH * 1.02 + gh);
-      const vis = top < GH + 4 && top > -gh - 4;
-      g.style.visibility = vis ? 'visible' : 'hidden';
-      if (vis) g.style.transform = `translate3d(${((phone ? (i % 2 ? 0.38 : 0.04) : k.x) * W).toFixed(1)}px, ${top.toFixed(1)}px, 0)`;
-    });
+    // 3. the photographs of the screen drift up past the title, in their lanes
+    if (galBox && s > B.detail[0] - 0.05 && s < B.detail[1] + 0.05) {
+      if (!lay || lay.W !== W || lay.H !== H || Math.abs(lay.S - (S || H)) > 1) { lay = layout(W, H, S || H, phone); window.__mmGal = lay; }
+      galBox.style.opacity = smooth(seg(s, B.detail[0], B.detail[0] + 0.25)).toFixed(3);
+      for (const it of lay.items) {
+        const top = lay.GH - (s - it.s0) * it.v + it.off;
+        const vis = top < lay.GH + 2 && top > -it.b - 2;
+        it.g.style.visibility = vis ? 'visible' : 'hidden';
+        if (vis) it.g.style.transform = `translate3d(${it.x.toFixed(1)}px, ${top.toFixed(1)}px, 0)`;
+      }
+    }
     // 4. the two faces slide in from either side and meet in the middle
     const m = inout(seg(s, B.faces[0] - 0.05, B.faces[0] + 0.7));
     duoL.style.transform = `translate3d(${(-(1 - m) * W * 0.6).toFixed(1)}px, 0, 0)`;

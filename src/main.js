@@ -78,7 +78,7 @@ function finish() {
       if (film) {
         // version 6: the story in the middle of the page reads the scroll with the film
         doc.classList.add('gl');
-        storyReady.then((sm) => { film.m.run(film.f, { story: sm.startStory() }); revealHeadline(); });
+        storyReady.then((sm) => { const st = sm.startStory(); film.m.run(film.f, { story: st }); revealHeadline(); import('./page-reveal.js').then((m) => m.startPageReveal(st)); });
       }
     });
   });

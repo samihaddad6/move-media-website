@@ -51,7 +51,7 @@ def concept_a():
     out.append(beat('about', f'<h2 class="b-title">{lines("Move Media is a", "Lebanese advertising", "company.")}</h2>',
         'We place double-sided digital LED screens on the roofs of taxis. Brands book space on the screens, and their advertisements travel through the city all day.', 'bl', 'about', picture=pic('taxi-wide')))
     out.append(beat('roof', f'<h2 class="b-title">{lines("On the roof", "of a taxi.")}</h2>',
-        'A double-sided digital screen, seen at street level from both sides of the road. Each side can show the same advertisement or a different one.', 'bl', picture=pic('roof-logo-960')))
+        'Two digital screens, one on each side of the roof, seen at street level from both sides of the road.', 'bl', picture=pic('roof-logo-960')))
     for i, (h, p) in enumerate(STEPS):
         label = '<p class="b-label">How it works</p>' if i == 0 else ''
         out.append(beat(f'step{i + 1}', f'{label}<div class="step"><span class="step-n" aria-hidden="true">{i + 1}</span><h3 class="b-title step-t">{lines(h)}</h3></div>', p,
@@ -71,7 +71,7 @@ def words(text, accent=()):
         out.append(f'<span class="w"{c}>{w}</span>')
     return ' '.join(out)
 
-GAL = [('led-pixels', 'Bright by day and by night.'), ('screen-face', 'Each side can show the same advertisement or a different one.'),
+GAL = [('led-pixels', 'Bright by day and by night.'), ('screen-face', 'Two screens, one on each side of the roof.'),
        ('led-rake', 'Advertisements change quickly, with nothing to print.'), ('roof-light', 'Seen at street level from both sides of the road.')]
 
 def concept_b():
@@ -85,7 +85,7 @@ def concept_b():
         ink = ' ink' if i < 2 else ''
         out.append(beat(f'step{i + 1}', f'{label}<div class="step"><span class="step-n" aria-hidden="true">{i + 1}</span><h3 class="b-title step-t">{lines(h)}</h3></div>', p,
             f'bl step-beat{ink}', 'how' if i == 0 else None, picture=pic(STEP_PICS[i])))
-    out.append(f'<div class="beat c ink faces" data-beat="faces"><div class="duo" aria-hidden="true"><div class="duo-l">{pic("taxi-wide", "")}</div><div class="duo-r">{pic("roof-logo-960", "")}</div></div><div class="b-copy"><h2 class="b-title">{lines("Two faces,", "one on each side.")}</h2><p class="b-text">A double-sided digital screen, seen at street level from both sides of the road. Each side can show the same advertisement or a different one.</p></div></div>')
+    out.append(f'<div class="beat c ink faces" data-beat="faces"><div class="duo" aria-hidden="true"><div class="duo-l">{pic("taxi-wide", "")}</div><div class="duo-r">{pic("roof-logo-960", "")}</div></div><div class="b-copy"><h2 class="b-title">{lines("Two faces,", "one on each side.")}</h2><p class="b-text">Two digital screens, one on each side of the roof, seen at street level from both sides of the road.</p></div></div>')
     out.append(beat('figures', '', '', 'c', extra='<div class="figs"><p class="fig"><strong>' + lines('Up to 300') + '</strong><span>taxis in the launch fleet</span></p><p class="fig"><strong>' + lines('Launching soon') + '</strong></p></div>'))
     cards = ''.join(f'<li class="who-row card" data-row="{i}"><div class="who-pic">{pic(p, "", "(max-width:700px) 72vw, 30vw")}</div><h3 class="who-name">{n}</h3><p class="who-line">{l}</p></li>' for i, (n, l, p) in enumerate(WHO))
     out.append(f'<span class="story-at" id="who" aria-hidden="true"></span><div class="beat ink who-beat track" data-beat="who"><div class="b-copy"><h2 class="b-title who-title" id="who-h">{lines("For anyone who wants", "to be seen across the city.")}</h2></div><ul class="who-list cards">{cards}</ul></div>')

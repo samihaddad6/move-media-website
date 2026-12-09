@@ -336,6 +336,8 @@ html:not(.gl) .story-at { display: block; height: 0; }
 }
 @media (max-width: 1280px) { .gl .beat .b-copy { bottom: 116px; } }
 /* the lit menu under the mouse (menu-reveal.js): above the rows, never in the way of a click */
+.page-lit { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+html:not(.gl) .page-lit { display: none; }
 .menu-lit { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; opacity: 0; transition: opacity .25s ease; }
 .menu.closing .menu-lit { opacity: 0; }
 
@@ -358,8 +360,9 @@ html:not(.gl) .st-words .w { opacity: 1; }
 .statement .b-text { margin: clamp(22px, 3.4vh, 40px) auto 0; text-align: center; }
 /* the photographs of the screen drift past the title */
 .gal { position: absolute; inset: 0; pointer-events: none; }
-.gl .gal .g { position: absolute; left: 0; top: 0; width: clamp(180px, 23vw, 360px); visibility: hidden; will-change: transform; }
-.gl .gal .g2, .gl .gal .g4 { width: clamp(170px, 20vw, 320px); }
+/* round 2: about 20 percent bigger than round 1 (23vw and 20vw) */
+.gl .gal .g { position: absolute; left: 0; top: 0; width: clamp(216px, 27.6vw, 432px); visibility: hidden; will-change: transform; }
+.gl .gal .g2, .gl .gal .g4 { width: clamp(204px, 24vw, 384px); }
 .gal img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
 .gal figcaption { margin-top: 10px; font-size: 13px; line-height: 1.4; color: var(--mute-l); max-width: 26em; }
 .detail .b-copy { text-align: center; }
@@ -384,7 +387,7 @@ html:not(.gl) .duo { position: static; margin-bottom: 32px; }
 @media (max-width: 700px) {
   .story-b .how-timer { top: calc(36vh + 8vw + 20px); }
   .st-words { font-size: clamp(32px, 9vw, 44px); }
-  .gl .gal .g { width: 58vw; } .gl .gal .g2, .gl .gal .g4 { width: 52vw; }
+  .gl .gal .g { width: 67vw; } .gl .gal .g2, .gl .gal .g4 { width: 60vw; }
   .duo { flex-direction: column; align-items: center; top: 80px; gap: 10px; }
   .duo > div { width: 78vw; }
   .gl .cards .card { width: 72vw; }
@@ -405,7 +408,7 @@ html:not(.gl) .duo { position: static; margin-bottom: 32px; }
 .paper-frame .pf-place { text-align: right; }
 @media (max-width: 700px) { .paper-run { top: 60%; font-size: 46vw; } .paper-frame { bottom: 22px; } .paper-frame span { flex-basis: 40%; font-size: 11px; white-space: nowrap; }
   /* on a phone the photographs travel under the title, never across it */
-  .gl .gal { top: 196px; overflow: hidden; } }
+  .gl .gal { top: 172px; overflow: hidden; } }
 /* the figures stand in white over the traffic of Beirut */
 .gl .beat[data-beat="figures"] .b-copy { text-shadow: 0 2px 30px rgba(11, 11, 12, 0.5); }
 .gl .beat[data-beat="figures"] .fig > span { color: #fff; font-size: clamp(18px, 1.5vw, 24px); }

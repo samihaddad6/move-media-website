@@ -1,6 +1,9 @@
 """Click, keyboard, form and layout checks, in Chrome at 1024 x 768 (or 375 x 812 with the argument m). Version 6:
 the story in the middle of the page; no text may overlap other text along it; the header follows the paper and the
-film; the menu reveal only with a mouse; Coverage stays removed."""
+film; the menu reveal only with a mouse; Coverage stays removed.
+Round 2 (10 December 2026): no sentence says a side can show a different advertisement; the photographs of "The
+screen, in detail." never cover the title or the running foot; the menu shape and the white-page reveal exist only with
+a mouse and sit on the pointer; the pointer options page does not change the pointer of the home page."""
 import asyncio, subprocess, time, json, sys
 from playwright.async_api import async_playwright
 
@@ -138,11 +141,52 @@ async def main():
             ok('the sky trail of version 5 is gone', await pg.evaluate("!document.querySelector('.sky-trail')"))
             # the header follows what is under it: the white paper, the film in the window, the traffic, the paper again
             th = []
-            for name, s_ in [('statement', 1.4), ('step 3 in the city', 9.7), ('figures on the traffic', 15.4), ('who it is for', 17.7)]:
-                await pg.evaluate(f"(()=>{{const st=window.__mmStory;scrollTo(0,Math.round(st.top+{s_}*st.S))}})()"); await pg.wait_for_timeout(1400)
+            for name, beat, k in [('statement', 'statement', 0.5), ('step 3 in the city', 'step3', 0.55), ('figures on the traffic', 'figures', 0.45), ('who it is for', 'who', 0.5)]:
+                await pg.evaluate(f"(()=>{{const st=window.__mmStory,b=st.def.beats['{beat}'];scrollTo(0,Math.round(st.top+(b[0]+(b[1]-b[0])*{k})*st.S))}})()"); await pg.wait_for_timeout(1400)
                 th.append((name, await pg.evaluate("document.querySelector('[data-bar]').classList.contains('is-light')")))
             want = [True, False, False, True]
             ok('the header is dark on the paper and light on the film', [x for _, x in th] == want, str(th))
+            # round 2: the copy about the two faces
+            html = await pg.evaluate("document.documentElement.outerHTML")
+            import re as _re
+            ok('no sentence says a side can show the same or a different advertisement', not _re.search(r'different (one|advertisement)|same advertisement or', html, _re.I))
+            # round 2: the photographs of "The screen, in detail." pass beside or under the title, never over it or the running foot
+            cover = []
+            for k in range(0, 23):
+                await pg.evaluate(f"(()=>{{const st=window.__mmStory,b=st.def.beats.detail;scrollTo(0,Math.round(st.top+(b[0]+(b[1]-b[0])*{k}/22)*st.S))}})()"); await pg.wait_for_timeout(500)
+                r = await pg.evaluate('''() => { const R = (e) => e.getBoundingClientRect(); const det = document.querySelector('.detail');
+                  if (getComputedStyle(det).visibility !== 'visible') return [];
+                  const gal = R(document.querySelector('.gal')), foot = R(document.querySelector('.paper-frame'));
+                  const T = [...document.querySelectorAll('.detail .b-title .ln > span')].map(R); const out = [];
+                  for (const g of document.querySelectorAll('.gal .g')) { if (getComputedStyle(g).visibility !== 'visible') continue; const b = R(g);
+                    const top = Math.max(b.top, gal.top), bot = Math.min(b.bottom, gal.bottom); if (bot <= top) continue;
+                    for (const t of [...T, foot]) if (Math.min(b.right, t.right) - Math.max(b.left, t.left) > 1 && Math.min(bot, t.bottom) - Math.max(top, t.top) > 1) out.push(g.className); }
+                  return out; }''')
+                cover += [f'{k}: {x}' for x in r]
+            ok('the photographs of "The screen, in detail." never cover the title or the running foot', not cover, '; '.join(cover[:4]))
+            # round 2: the menu shape and the white-page reveal, only with a mouse, exactly on the pointer
+            if not MOB:
+                await pg.evaluate("(()=>{const st=window.__mmStory,b=st.def.beats.statement;scrollTo(0,Math.round(st.top+(b[0]+1.2)*st.S))})()"); await pg.wait_for_timeout(1500)
+                await pg.mouse.move(W * 0.2, H * 0.4)
+                for i in range(1, 40): await pg.mouse.move(W * (0.2 + 0.6 * i / 40), H * 0.4); await pg.wait_for_timeout(16)
+                await pg.wait_for_timeout(300)
+                pr = await pg.evaluate("window.__mmBrush && window.__mmBrush.page ? window.__mmBrush.page.summary() : null")
+                ok('the white-page reveal runs with a mouse and its shape sits on the pointer', bool(pr) and pr['dist_px_max'] <= 1 and await pg.evaluate("!!document.querySelector('.page-lit')"), str(pr and {k: pr[k] for k in ('frames', 'dist_px_max', 'work_ms_p95')}))
+                await pg.mouse.move(5, 5); await pg.evaluate('scrollTo(0,0)'); await pg.wait_for_timeout(800)
+                await pg.click('[data-menu-open]'); await pg.wait_for_timeout(1700)
+                a = await pg.evaluate("(()=>{const r=document.querySelectorAll('.menu-links a')[1].getBoundingClientRect();return [r.left,r.top+r.height/2]})()")
+                await pg.mouse.move(W * 0.1, a[1])
+                for i in range(1, 40): await pg.mouse.move(W * (0.1 + 0.7 * i / 40), a[1]); await pg.wait_for_timeout(16)
+                await pg.wait_for_timeout(300)
+                mr = await pg.evaluate("window.__mmBrush && window.__mmBrush.menu ? window.__mmBrush.menu.summary() : null")
+                ok('the menu shape sits on the pointer', bool(mr) and mr['dist_px_max'] <= 1, str(mr and {k: mr[k] for k in ('frames', 'dist_px_max', 'work_ms_p95')}))
+                await pg.keyboard.press('Escape'); await pg.wait_for_timeout(800)
+            else:
+                ok('no white-page reveal and no menu shape on a touch screen', await pg.evaluate("!document.querySelector('.page-lit') && !document.querySelector('.menu-lit')"))
+            # round 2: the study of pointer options does not change the pointer of the home page
+            hp = await pg.evaluate('''() => { let none = false; for (const sh of document.styleSheets) { try { for (const r of sh.cssRules) if (/cursor:\\s*none/.test(r.cssText)) none = true; } catch (e) {} }
+              return { body: getComputedStyle(document.body).cursor, link: getComputedStyle(document.querySelector('#contact a, .bar-nav a')).cursor, po: !!document.querySelector('.po-cursor'), none }; }''')
+            ok('the pointer options page does not change the pointer on the home page', hp['body'] == 'auto' and hp['link'] == 'pointer' and not hp['po'] and not hp['none'], str(hp))
             ok('there is no sound switch and no sound', await pg.evaluate("!document.querySelector('[data-sound], .sound-btn, audio')"))
             ok('no script errors', not errs, str(errs[:3]))
             await b.close()

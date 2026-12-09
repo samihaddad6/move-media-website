@@ -1,0 +1,74 @@
+/* Round 2 (10 December 2026): the study page of pointer options. Only this page uses these rules. */
+@font-face { font-family: 'Inter Display'; src: url('./fonts/InterDisplay-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Inter Display'; src: url('./fonts/InterDisplay-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+:root { --ink: #0B0B0C; --white: #fff; --orange: #FF5A1F; --pad: clamp(20px, 3.2vw, 46px); }
+* { box-sizing: border-box; }
+html { background: #fff; color: var(--ink); }
+body { margin: 0; font: 400 17px/1.55 'Inter Display', system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+.po-head { padding: 40px var(--pad) 28px; max-width: 1180px; }
+.po-kicker, .po-label { margin: 0 0 10px; font-size: 13px; letter-spacing: 0.02em; color: rgba(11, 11, 12, 0.62); }
+h1 { margin: 0; font-size: clamp(40px, 5vw, 72px); line-height: 1; letter-spacing: -0.035em; }
+.po-lede { max-width: 46em; margin: 14px 0 22px; color: rgba(11, 11, 12, 0.72); }
+.po-switch { display: flex; flex-wrap: wrap; gap: 8px; }
+.po-switch button { font: inherit; font-size: 15px; padding: 9px 14px; border: 1px solid rgba(11, 11, 12, 0.2); background: #fff; color: var(--ink); border-radius: 999px; cursor: pointer; }
+.po-switch button[aria-checked="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.po-desc { max-width: 52em; min-height: 3.2em; margin: 16px 0 0; font-size: 15px; color: rgba(11, 11, 12, 0.78); }
+.po-zones { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+.po-zone { position: relative; min-height: 360px; padding: 34px var(--pad); overflow: hidden; }
+.po-white { background-color: #fff; background-image: radial-gradient(circle at 7px 7px, rgba(11, 11, 12, 0.085) 1.35px, rgba(11, 11, 12, 0) 1.9px); background-size: 14px 14px; border-top: 1px solid rgba(11, 11, 12, 0.1); }
+.po-white h2 { margin: 0 0 14px; font-size: clamp(28px, 3vw, 44px); line-height: 1.05; letter-spacing: -0.03em; max-width: 14em; }
+.po-white p { max-width: 30em; }
+.po-links { display: flex; gap: 22px; margin-top: 22px; }
+.po-links a { font-weight: 700; text-decoration: none; border-bottom: 1px solid currentColor; padding-bottom: 2px; }
+.po-menu { background: var(--ink); color: #fff; }
+.po-menu .po-label { color: rgba(255, 255, 255, 0.6); }
+.po-menu ul { margin: 0; padding: 0; list-style: none; }
+.po-menu li { border-top: 1px solid rgba(255, 255, 255, 0.16); }
+.po-menu li:last-child { border-bottom: 1px solid rgba(255, 255, 255, 0.16); }
+.po-menu a { display: block; padding: 8px 0; font-weight: 700; font-size: clamp(32px, 3.6vw, 56px); line-height: 1.08; letter-spacing: -0.035em; text-decoration: none; transition: opacity .25s; }
+.po-menu ul:hover a, .po-menu ul:focus-within a { opacity: .32; }
+.po-menu a:hover, .po-menu a:focus-visible { opacity: 1; }
+.po-film { background: #111; color: #fff; }
+.po-film video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(0.62); }
+.po-film-text { position: relative; }
+.po-film .po-label { color: rgba(255, 255, 255, 0.7); }
+.po-fig { margin: 120px 0 0; display: flex; flex-direction: column; }
+.po-fig strong { font-size: clamp(48px, 5.6vw, 88px); line-height: 1; letter-spacing: -0.04em; }
+.po-form { background: #fff; border-top: 1px solid rgba(11, 11, 12, 0.1); }
+.po-form form { display: grid; gap: 16px; max-width: 460px; }
+.po-form label { display: grid; gap: 6px; font-size: 14px; color: rgba(11, 11, 12, 0.7); }
+.po-form input, .po-form textarea { font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid rgba(11, 11, 12, 0.25); border-radius: 2px; color: var(--ink); background: #fff; }
+.po-form button { justify-self: start; font: inherit; font-weight: 700; padding: 10px 20px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; cursor: pointer; }
+@media (max-width: 800px) { .po-zones { grid-template-columns: 1fr; } }
+
+/* the pointers (only with a mouse; with reduced motion they change state without movement) */
+.po-cursor { position: fixed; left: 0; top: 0; z-index: 50; pointer-events: none; display: none; }
+.po-cursor i { position: absolute; left: 0; top: 0; display: none; }
+html.po-fine[data-opt="b"] .po-cursor, html.po-fine[data-opt="c"] .po-cursor, html.po-fine[data-opt="d"] .po-cursor, html.po-fine[data-opt="e"] .po-cursor { display: block; }
+html.po-fine.po-hide-native, html.po-fine.po-hide-native * { cursor: none !important; }
+html.po-fine.po-hide-native input, html.po-fine.po-hide-native textarea { cursor: text !important; }
+.po-cursor.off { opacity: 0; }
+/* 2. orange point: a small point of Sunset Orange exactly on the tip; a thin ring around it over anything clickable */
+[data-opt="b"] .po-dot { display: block; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--orange); }
+[data-opt="b"] .po-ring { display: block; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; border: 1.5px solid var(--orange); transform: scale(0.3); opacity: 0; transition: transform .2s cubic-bezier(.2, .7, .2, 1), opacity .2s; }
+[data-opt="b"] .po-cursor.link .po-ring { transform: none; opacity: 1; }
+/* 3. point and ring: an ink point and a thin ring, inverted over dark pictures; over links the ring closes in */
+[data-opt="c"] .po-cursor { mix-blend-mode: difference; }
+[data-opt="c"] .po-dot { display: block; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #fff; }
+[data-opt="c"] .po-ring { display: block; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 1px solid #fff; transition: transform .2s cubic-bezier(.2, .7, .2, 1); }
+[data-opt="c"] .po-cursor.link .po-ring { transform: scale(1.55); }
+[data-opt="c"] .po-cursor.link .po-dot { transform: scale(0); transition: transform .15s; }
+/* 4. the usual pointer, with a small lit pixel beside its tip over anything clickable */
+[data-opt="d"] .po-px { display: block; width: 6px; height: 6px; margin: 18px 0 0 13px; background: var(--orange); opacity: 0; transform: scale(0.4); transition: opacity .12s, transform .18s cubic-bezier(.2, .7, .2, 1); }
+[data-opt="d"] .po-cursor.link .po-px { opacity: 1; transform: none; }
+/* 5. nine pixels: three by three small points centred on the tip, inverted over dark pictures; lit over links */
+[data-opt="e"] .po-nine { display: grid; grid-template-columns: repeat(3, 3px); gap: 3px; margin: -7.5px 0 0 -7.5px; transition: gap .18s cubic-bezier(.2, .7, .2, 1), margin .18s cubic-bezier(.2, .7, .2, 1); }
+[data-opt="e"] .po-nine b { width: 3px; height: 3px; border-radius: 50%; background: var(--ink); transition: background .15s; }
+[data-opt="e"] .po-cursor.dark .po-nine b { background: #fff; }
+[data-opt="e"] .po-cursor.link .po-nine { gap: 5px; margin: -9.5px 0 0 -9.5px; }
+[data-opt="e"] .po-cursor.link .po-nine b { background: var(--orange); }
+@media (prefers-reduced-motion: reduce) { .po-cursor i, .po-cursor b { transition: none !important; } }
+/* the system arrow, drawn only in the recordings (?rec), where the real one does not show */
+.po-arrow { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; display: none; }
+html.po-rec .po-arrow.show { display: block; }

@@ -9,27 +9,41 @@
 // works; the window grows to the whole frame and the camera pulls back to the taxi and out to the city at night; the
 // page returns for the two faces; the window opens once more onto the traffic of Beirut for the figures; the page
 // returns for a row of cards, Who it is for.
-export const CONCEPTS = {
-  b: {
-    len: 18.75,
-    beats: {
-      statement: [0.4, 2.4],
-      detail: [2.4, 4.7],
-      step1: [4.7, 6.55],
-      step2: [6.55, 8.4],
-      step3: [8.7, 10.5],
-      step4: [10.5, 12.3],
-      faces: [12.3, 14.1],
-      figures: [14.6, 16.35],
-      who: [16.7, 18.75],
-    },
-    anchors: { about: 0.4, how: 4.7, who: 16.7 },
-    timer: [6.7, 8.25],
-    who: null,
-    // the names of the parts, printed at the foot of the paper
-    parts: [[0, 'About'], [4.6, 'How it works'], [12.25, 'Two faces'], [16.55, 'Who it is for']],
+const BASE = {
+  len: 18.75,
+  beats: {
+    statement: [0.4, 2.4],
+    detail: [2.4, 4.7],
+    step1: [4.7, 6.55],
+    step2: [6.55, 8.4],
+    step3: [8.7, 10.5],
+    step4: [10.5, 12.3],
+    faces: [12.3, 14.1],
+    figures: [14.6, 16.35],
+    who: [16.7, 18.75],
   },
+  anchors: { about: 0.4, how: 4.7, who: 16.7 },
+  timer: [6.7, 8.25],
+  who: null,
+  // the names of the parts, printed at the foot of the paper
+  parts: [[0, 'About'], [4.6, 'How it works'], [12.25, 'Two faces'], [16.55, 'Who it is for']],
 };
+
+// Round 2 (10 December 2026): the photographs of "The screen, in detail." are about 20 percent bigger, and each
+// caption must stay readable for about two seconds at an ordinary pace (0.75 screens a second). On a laptop the
+// photographs travel in two lanes, one each side of the title, so that part is 0.3 screens longer; on a phone they
+// travel one after another under the title, so it is 1.4 screens longer there. Everything after it moves along.
+export const PHONE_STORY = typeof innerWidth !== 'undefined' && innerWidth / innerHeight < 0.8;
+function build(base, longer) {
+  const end = base.beats.detail[1], mv = (x) => (x >= end - 0.11 ? +(x + longer).toFixed(3) : x);
+  const beats = {};
+  for (const [k, [a, b]] of Object.entries(base.beats)) beats[k] = k === 'detail' ? [a, b + longer] : [mv(a), mv(b)];
+  const anchors = {};
+  for (const [k, v] of Object.entries(base.anchors)) anchors[k] = mv(v);
+  return { ...base, len: +(base.len + longer).toFixed(3), beats, anchors, timer: base.timer.map(mv), parts: base.parts.map(([k, n]) => [mv(k), n]) };
+}
+
+export const CONCEPTS = { b: build(BASE, PHONE_STORY ? 1.4 : 0.3) };
 
 // the window in the page, the shape of the rooftop screen (384 by 68 LEDs, the same proportion as the screen in the
 // photograph), in px of the window of the browser
