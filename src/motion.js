@@ -268,15 +268,19 @@ function settle(fig, trigger, start) {
     if (!im) return;   // not ready in time: the picture simply stays where it is
     played = true;
     const ov = document.createElement('div'); ov.className = 'settle'; ov.setAttribute('aria-hidden', 'true');
-    im.style.objectPosition = getComputedStyle(img).objectPosition;
     ov.append(im); document.body.append(ov);
     fig.classList.add('settling');
+    // the picture is framed exactly as object-fit: cover frames it, in any rectangle between the whole screen and
+    // its place in the page; only transform and clip-path change from frame to frame
+    const iw = im.naturalWidth, ih = im.naturalHeight;
+    const pos = getComputedStyle(img).objectPosition.split(' ').map((v) => (v.endsWith('%') ? parseFloat(v) / 100 : 0.5));
     const st = { k: 0 };
     const place = () => {
-      const r = fig.getBoundingClientRect(), k = st.k;
-      ov.style.transform = `translate3d(${(r.left * k).toFixed(1)}px, ${(r.top * k).toFixed(1)}px, 0)`;
-      ov.style.width = `${(innerWidth + (r.width - innerWidth) * k).toFixed(1)}px`;
-      ov.style.height = `${(innerHeight + (r.height - innerHeight) * k).toFixed(1)}px`;
+      const t = fig.getBoundingClientRect(), k = st.k, W = innerWidth, H = innerHeight;
+      const l = t.left * k, tp = t.top * k, w = W + (t.width - W) * k, h = H + (t.height - H) * k;
+      const sc = Math.max(w / iw, h / ih), x = l + (w - iw * sc) * pos[0], y = tp + (h - ih * sc) * (pos[1] ?? 0.5);
+      im.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${sc.toFixed(5)})`;
+      ov.style.clipPath = `inset(${tp.toFixed(1)}px ${(W - l - w).toFixed(1)}px ${(H - tp - h).toFixed(1)}px ${l.toFixed(1)}px)`;
     };
     place();
     gsap.to(st, { k: 1, duration: 1.15, delay: 0.12, ease: 'expo.inOut', onUpdate: place, onComplete: () => { fig.classList.remove('settling'); ov.remove(); } });

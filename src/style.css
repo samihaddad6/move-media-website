@@ -543,8 +543,8 @@ video.film-src { position: fixed; inset: 0; width: 100%; height: 100%; object-fi
 
 .gl .how { padding-bottom: 6vh; }
 /* the cut that settles: a full-screen picture that lands in its place in the page */
-.settle { position: fixed; z-index: 150; left: 0; top: 0; overflow: hidden; pointer-events: none; will-change: transform, width, height; background: var(--ink); }
-.settle img { width: 100%; height: 100%; object-fit: cover; }
+.settle { position: fixed; z-index: 150; inset: 0; overflow: hidden; pointer-events: none; }
+.settle img { position: absolute; left: 0; top: 0; max-width: none; width: auto; height: auto; transform-origin: 0 0; will-change: transform; }
 .settling { visibility: hidden; }
 /* the numbers of How it works roll into place */
 .gl .how-num.roll { height: 0.74em; line-height: 0.74; }

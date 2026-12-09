@@ -305,8 +305,8 @@ export function run(film, { lenisRaf } = {}) {
     // leaving How it works: the camera follows the travelling light and the lens lets it go soft, just before
     // the cut to the LED pixels of Up close (motion.js settles that picture into its place)
     const bOut = beat('out', y > Wend - vh * 0.85 && st >= 3, t, 0.75, 0.5);
-    const h4 = beat('h4', st >= 3 || bOut > 0, t, 2.6, 0.9);
-    const h3 = beat('h3', st >= 2 || h4 > 0, t, 1.7, 0.8);
+    const h4 = beat('h4', st >= 3 || bOut > 0, t, 2.0, 0.8);
+    const h3 = beat('h3', st >= 2 || h4 > 0, t, 1.3, 0.7);
     const h2 = beat('h2', st >= 1 || h3 > 0, t, 0.9, 0.5);
     const h1 = beat('h1', st >= 0 || h2 > 0, t, 1.0, 0.5);
     // 1. the opening: the camera slides forward by itself for a few seconds, and on with the scroll
