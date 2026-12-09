@@ -121,13 +121,16 @@ export function filmA(c, s, t, R) {
   if (s < who0) return { a: traffic, mix: 0, mode: 0, fade: dim };
   // 7. Who it is for: each line has its picture, and the film changes with the line the visitor is reading
   film.scrimL = portrait ? 0 : 0.7; film.scrim = 0.8;
-  const pick = [roof, traffic, bay, city, side][film.story?.whoRow ?? 0];
+  // Brands: the taxi on the corniche; Retailers: the traffic; Restaurants and cafes: the bay; Events: the city at
+  // night; Launches and campaigns: the roof, its screen showing the symbol only (no words behind the words)
+  const pick = [side, traffic, bay, city, roof][film.story?.whoRow ?? 0];
+  if (pick === roof || film.whoFade?.from === roof) film.forceSymbol = true;
   const W = film.whoFade || (film.whoFade = { from: traffic, to: traffic, t: 0 });
   if (pick !== W.to) { W.from = W.to; W.to = pick; W.t = t; }
   const mix = smooth(seg(t - W.t, 0, 0.7));
   if (mix < 1) film.busyUntil = t + 0.1;
   for (const sh of [W.from, W.to]) {
-    if (sh === roof) Object.assign(roof.cam, { at: film.faceAt, to: roofTo, toK: 1, pivot: 0, x: 0, y: 0, dolly: 0.1, zoom: zRoof * 0.92, focus: 0.44, aperture: 0, maxR: 0 });
+    if (sh === roof) Object.assign(roof.cam, { at: film.faceAt, to: portrait ? [0.5, 0.2] : [0.78, 0.22], toK: 1, pivot: 0, x: 0, y: 0, dolly: 0.1, zoom: zRoof * 0.92, focus: 0.44, aperture: 0, maxR: 0 });
     if (sh === city) Object.assign(city.cam, cityCam, { zoom: 1.12 });
     if (sh === side) Object.assign(side.cam, { pivot: 0.34, at: film.sideAt, toK: 0, x: 0, y: 0, zoom: 1.12, dolly: 0.08, focus: 0.34, aperture: 0, maxR: 0 });
     if (sh === bay) { bay.cam.zoom = 1.04; bay.focal = [0.5, 0.62]; }
