@@ -22,4 +22,35 @@ export const CONCEPTS = {
     timer: [5.85, 7.45],
     who: [15.3, 17.1],
   },
+  // Concept B, "The window": a white page, like a printed feature (after landonorris.com). A statement lights word by
+  // word, photographs of the screen drift past at different speeds, then a window the exact shape of the rooftop
+  // screen opens in the page and the screen itself shows how it works; the window grows to the whole screen and the
+  // camera pulls back to the taxi and out to the city at night; the page returns for the two faces, the figures and
+  // a row of cards for Who it is for.
+  b: {
+    len: 17.9,
+    beats: {
+      statement: [0.4, 2.4],
+      detail: [2.4, 4.85],
+      step1: [4.85, 6.7],
+      step2: [6.7, 8.3],
+      step3: [8.6, 10.4],
+      step4: [10.4, 12.25],
+      faces: [12.25, 14.1],
+      figures: [14.1, 15.8],
+      who: [15.8, 17.9],
+    },
+    anchors: { about: 0.4, how: 4.85, who: 15.8 },
+    timer: [6.85, 8.2],
+    who: null,
+  },
 };
+
+// Concept B: the window in the page, the shape of the rooftop screen (384 by 68 LEDs, the same proportion as the
+// screen in the photograph), in px of the window of the browser
+export function screenWindow() {
+  const W = innerWidth, H = innerHeight, phone = W / H < 0.8;
+  const w = phone ? W * 0.9 : Math.min(W * 0.86, 1280), h = w / 5.65;
+  const cy = H * (phone ? 0.36 : 0.36);
+  return { x: (W - w) / 2, y: cy - h / 2, w, h, cx: W / 2, cy };
+}

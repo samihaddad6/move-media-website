@@ -7,6 +7,7 @@
 // Without the film (the version 3 page, reduced motion) none of this runs: the story is a normal page of pictures
 // and words, in the same order.
 import { CONCEPTS } from './story-def.js';
+import { extraB } from './story-b.js';
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const seg = (x, a, b) => clamp((x - a) / (b - a));
@@ -28,6 +29,7 @@ export function startStory() {
   });
   const timer = root.querySelector('.how-timer'), ring = timer?.querySelector('.t'), sec = timer?.querySelector('.how-sec');
   const rows = [...root.querySelectorAll('.who-row')];
+  const extra = root.dataset.concept === 'b' ? extraB(root, def) : null;
   const st = { s: -1, S: innerHeight, top: 0, def, whoRow: 0, hoverRow: -1, beats };
   const measure = () => {
     const r = root.getBoundingClientRect();
@@ -75,6 +77,7 @@ export function startStory() {
         b.copy.style.transform = `translate3d(0, calc(${drift.toFixed(2)}vh - ${((1 - o) * 28).toFixed(1)}px), 0)`;
       }
     }
+    extra?.(s);
     // the 10-second clock beside step 2
     if (timer) {
       const on = def.timer && s >= def.timer[0] && s < def.timer[1];

@@ -5,6 +5,7 @@
 import { Stage, PhotoShot, FilmShot, composite, loadImage, softness } from './gl.js';
 import { makeContent, loopAt } from './screen.js';
 import { filmA } from './film-a.js';
+import { filmB } from './film-b.js';
 import gsap from 'gsap';
 
 const M = (f) => new URL(`../media4/${f}`, import.meta.url).href;
@@ -51,8 +52,8 @@ const MEDIA = {
   'symbol-orange.svg': new URL('../media4/symbol-orange.svg', import.meta.url).href,
 };
 const url = (f) => MEDIA[f] || M(f);
-// the footage each concept uses (the coast road is concept B's)
-const CLIPS = { a: ['bay', 'traffic'], b: ['coast', 'traffic'] };
+// the footage each concept uses (concept B tells its story with photographs and the live screen)
+const CLIPS = { a: ['bay', 'traffic'], b: [] };
 const CLIP_FILE = { coast: 'coast-highway', traffic: 'traffic-day', bay: 'bay-day' };
 const CLIP_POSTER = { coast: 'coast-poster.jpg', traffic: 'traffic-day-poster.jpg', bay: 'bay-day-poster.jpg' };
 
@@ -247,7 +248,7 @@ export function run(film, { story } = {}) {
   // where the screen settles in the roof close-up: higher on wide screens, so the words below it have the dark roof
   const roofTo = portrait ? [0.5, 0.42] : [0.5, 0.33];
   const ctx = { film, portrait, cityCam, roofTo, portAt, routePts, routeHead, fleetPts, seg, smooth, inout, lerp, keys, clamp };
-  const director = { a: filmA }[film.concept] || filmA;
+  const director = { a: filmA, b: filmB }[film.concept] || filmA;
 
   function direct(y, t) {
     const vh = geo.vh, { city } = film.shots;

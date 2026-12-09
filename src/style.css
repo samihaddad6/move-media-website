@@ -338,3 +338,55 @@ html:not(.gl) .story-at { display: block; height: 0; }
 /* the lit menu under the mouse (menu-reveal.js): above the rows, never in the way of a click */
 .menu-lit { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; opacity: 0; transition: opacity .25s ease; }
 .menu.closing .menu-lit { opacity: 0; }
+
+/* ---------- concept B, "The window": the white page with a window the shape of the rooftop screen ---------- */
+.paper { display: none; }
+.gl .paper { display: block; position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; visibility: hidden; }
+.gl .window { position: absolute; left: 0; top: 0; width: 0; height: 0; box-shadow: 0 0 0 300vmax #fff; will-change: transform; }
+.gl .beat { z-index: 1; }
+.gl .beat.ink .b-copy { color: var(--ink); text-shadow: none; }
+.gl .beat.ink .b-text, .gl .beat.ink .fig > span, .gl .beat.ink .who-line { color: rgba(11, 11, 12, 0.7); }
+.gl .beat.ink .b-label { color: var(--mute-l); }
+.gl .how-timer.ink { color: var(--ink); text-shadow: none; }
+.gl .how-timer.ink circle { stroke: rgba(11,11,12,.18); } .gl .how-timer.ink .t { stroke: var(--ink); } .gl .how-timer.ink .how-unit { color: var(--mute-l); }
+.story-b .how-timer { bottom: auto; top: calc(36vh + 7.6vw + 24px); }
+/* the statement: very large, centred, lit word by word */
+.st-words { font-size: clamp(40px, 5.4vw, 96px); max-width: 15em; margin: 0 auto; text-align: center; line-height: 1; }
+.st-words .w { display: inline; opacity: 0.16; }
+.st-words .acc { color: var(--orange); }
+html:not(.gl) .st-words .w { opacity: 1; }
+.statement .b-text { margin: clamp(22px, 3.4vh, 40px) auto 0; text-align: center; }
+/* the photographs of the screen drift past the title */
+.gal { position: absolute; inset: 0; pointer-events: none; }
+.gl .gal .g { position: absolute; left: 0; top: 0; width: clamp(180px, 23vw, 360px); visibility: hidden; will-change: transform; }
+.gl .gal .g2, .gl .gal .g4 { width: clamp(170px, 20vw, 320px); }
+.gal img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+.gal figcaption { margin-top: 10px; font-size: 13px; line-height: 1.4; color: var(--mute-l); max-width: 26em; }
+.detail .b-copy { text-align: center; }
+.gl .detail .b-title { margin: 0 auto; }
+/* steps 1 and 2 stand under the window, in ink */
+.story-b .step-beat .b-copy { bottom: clamp(100px, 13vh, 140px); }
+/* the two faces meet in the middle */
+.duo { position: absolute; left: 0; right: 0; top: clamp(80px, 10vh, 110px); display: flex; justify-content: center; gap: 1.2vw; }
+.duo > div { width: min(36vw, 560px); aspect-ratio: 3 / 2; overflow: hidden; will-change: transform; }
+.duo picture, .duo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gl .beat.faces .b-copy { top: auto; bottom: clamp(100px, 13vh, 140px); translate: none; text-align: center; }
+.gl .faces .b-title, .gl .faces .b-text { margin-left: auto; margin-right: auto; }
+html:not(.gl) .duo { position: static; margin-bottom: 32px; }
+/* Who it is for: a row of cards that travels sideways */
+.gl .track .b-copy { top: clamp(92px, 13vh, 132px); bottom: auto; }
+.gl .cards { position: absolute; left: 0; bottom: clamp(100px, 13vh, 140px); display: flex; gap: 2vw; padding-left: var(--pad); margin: 0; border: 0; pointer-events: auto; will-change: transform; }
+.gl .cards .card { display: block; flex: none; width: clamp(240px, 29vw, 460px); padding: 0; border: 0; }
+.gl .cards .who-pic { display: block; position: relative; aspect-ratio: 4 / 3; overflow: hidden; margin-bottom: 16px; background: #eee; }
+.gl .cards .who-pic picture, .gl .cards .who-pic .vid { position: absolute; inset: 0; }
+.gl .cards .who-name { opacity: 1; color: var(--ink); font-size: clamp(24px, 2.2vw, 38px); }
+.gl .cards .who-line { margin-top: 8px; }
+@media (max-width: 700px) {
+  .story-b .how-timer { top: calc(36vh + 8vw + 20px); }
+  .st-words { font-size: clamp(32px, 9vw, 44px); }
+  .gl .gal .g { width: 58vw; } .gl .gal .g2, .gl .gal .g4 { width: 52vw; }
+  .duo { flex-direction: column; align-items: center; top: 80px; gap: 10px; }
+  .duo > div { width: 78vw; }
+  .gl .cards .card { width: 72vw; }
+  .gl .beat.detail .b-copy { top: 88px; translate: none; }
+}

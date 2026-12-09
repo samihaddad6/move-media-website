@@ -6,9 +6,10 @@ CONCEPT = sys.argv[1] if len(sys.argv) > 1 else 'a'
 SRC = 'index.html'
 OUT = 'index.html' if CONCEPT == 'a' else f'{CONCEPT}.html'
 s = open(SRC).read()
+PICS = open('tools/v6/pictures-v5.html').read()   # the picture markup of version 5 (every picture of the site)
 
 def pic(name, cls='b-pic', sizes=None):
-    m = re.search(r'<picture class="[^"]*">(?:(?!</picture>).)*?' + re.escape(name) + r'(?:(?!</picture>).)*?</picture>', s, re.S)
+    m = re.search(r'<picture class="[^"]*">(?:(?!</picture>).)*?' + re.escape(name) + r'(?:(?!</picture>).)*?</picture>', PICS, re.S)
     p = m.group(0)
     p = re.sub(r'<picture class="[^"]*">', f'<picture class="{cls}">', p, count=1)
     p = re.sub(r' alt="[^"]*"', ' alt=""', p)
@@ -63,7 +64,36 @@ def concept_a():
     return ('<section class="story" id="story" data-concept="a" data-theme="dark" aria-label="Move Media, the screen and how it works">\n'
         '  <div class="story-stage">\n    ' + '\n    '.join(out) + f'\n    {timer}\n  </div>\n</section>\n')
 
-body = {'a': concept_a}[CONCEPT]()
+def words(text, accent=()):
+    out = []
+    for w in text.split(' '):
+        c = ' class="acc"' if w.strip('.,') in accent else ''
+        out.append(f'<span class="w"{c}>{w}</span>')
+    return ' '.join(out)
+
+GAL = [('led-pixels', 'Bright by day and by night.'), ('screen-face', 'Each side can show the same advertisement or a different one.'),
+       ('led-rake', 'Advertisements change quickly, with nothing to print.'), ('roof-light', 'Seen at street level from both sides of the road.')]
+
+def concept_b():
+    out = []
+    st = words('Move Media is a Lebanese advertising company. We place double-sided digital LED screens on the roofs of taxis.', ('roofs', 'of', 'taxis'))
+    out.append(f'<span class="story-at" id="about" aria-hidden="true"></span><div class="beat c ink statement" data-beat="statement">{pic("taxi-wide")}<div class="b-copy"><h2 class="b-title st-words">{st}</h2><p class="b-text">Brands book space on the screens, and their advertisements travel through the city all day.</p></div></div>')
+    figs = ''.join(f'<figure class="g g{i + 1}">{pic(n, "", "(max-width:700px) 60vw, 30vw")}<figcaption>{c}</figcaption></figure>' for i, (n, c) in enumerate(GAL))
+    out.append(f'<div class="beat c ink detail" data-beat="detail"><div class="b-copy"><h2 class="b-title">{lines("The screen,", "in detail.")}</h2></div><div class="gal">{figs}</div></div>')
+    for i, (h, p) in enumerate(STEPS):
+        label = '<p class="b-label">How it works</p>' if i == 0 else ''
+        ink = ' ink' if i < 2 else ''
+        out.append(beat(f'step{i + 1}', f'{label}<div class="step"><span class="step-n" aria-hidden="true">{i + 1}</span><h3 class="b-title step-t">{lines(h)}</h3></div>', p,
+            f'bl step-beat{ink}', 'how' if i == 0 else None, picture=pic(STEP_PICS[i])))
+    out.append(f'<div class="beat c ink faces" data-beat="faces"><div class="duo" aria-hidden="true"><div class="duo-l">{pic("taxi-wide", "")}</div><div class="duo-r">{pic("roof-logo-960", "")}</div></div><div class="b-copy"><h2 class="b-title">{lines("Two faces,", "one on each side.")}</h2><p class="b-text">A double-sided digital screen, seen at street level from both sides of the road. Each side can show the same advertisement or a different one.</p></div></div>')
+    out.append(beat('figures', '', '', 'c ink', extra='<div class="figs"><p class="fig"><strong>' + lines('Up to 300') + '</strong><span>taxis in the launch fleet</span></p><p class="fig"><strong>' + lines('Launching soon') + '</strong></p></div>'))
+    cards = ''.join(f'<li class="who-row card" data-row="{i}"><div class="who-pic">{pic(p, "", "(max-width:700px) 72vw, 30vw")}</div><h3 class="who-name">{n}</h3><p class="who-line">{l}</p></li>' for i, (n, l, p) in enumerate(WHO))
+    out.append(f'<span class="story-at" id="who" aria-hidden="true"></span><div class="beat ink who-beat track" data-beat="who"><div class="b-copy"><h2 class="b-title who-title" id="who-h">{lines("For anyone who wants", "to be seen across the city.")}</h2></div><ul class="who-list cards">{cards}</ul></div>')
+    timer = '<div class="how-timer ink" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="30"/><circle class="t" cx="32" cy="32" r="30" pathLength="1"/></svg><span class="how-sec">10</span><span class="how-unit">seconds</span></div>'
+    return ('<section class="story" id="story" data-concept="b" data-theme="light" aria-label="Move Media, the screen and how it works">\n'
+        '  <div class="story-stage">\n    <div class="paper" aria-hidden="true"><div class="window"></div></div>\n    ' + '\n    '.join(out) + f'\n    {timer}\n  </div>\n</section>\n')
+
+body = {'a': concept_a, 'b': concept_b}[CONCEPT]()
 start = s.index('<section class="story"') if '<section class="story"' in s else s.index('<section class="taxi"')
 end = s.index('<section class="contact')
 s = s[:start] + body + '\n' + s[end:]
