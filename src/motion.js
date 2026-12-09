@@ -205,7 +205,7 @@ function setupHow5() {
   const secRoll = roller(sec, 2);
   // each step's number rolls into place like the loader's counter as its step arrives
   const nums = items.map((it, i) => { const n = $('.how-num', it); const r = roller(n, 1); r(i + 1); return { n, r, v: i + 1 }; });
-  const rollIn = (k) => { const { n, r, v } = nums[k]; n.classList.add('snap'); r(0); n.offsetWidth; n.classList.remove('snap'); r(v); };
+  const rollIn = (k) => { const { n, r, v } = nums[k]; n.classList.add('snap'); r(v - 1); n.offsetWidth; n.classList.remove('snap'); r(v); };
   let raf = 0, cur = -2;
   const tick = () => {
     const f = (Date.now() % 10000) / 10000;
@@ -251,10 +251,24 @@ function setupWho() {
 function settle(fig, trigger, start) {
   const img = fig && $('img', fig);
   if (!img || !trigger) return;
-  ScrollTrigger.create({ trigger, start, once: true, onEnter: () => {
-    if (!img.complete || !img.naturalWidth) return;   // not loaded yet: the picture simply stays where it is
+  // the full-screen copy is made and decoded well before it is needed, so the cut never shows an empty frame
+  let ready = null;
+  const prepare = () => {
+    if (ready || !img.complete || !img.naturalWidth) return;
+    const im = new Image(); im.alt = ''; im.decoding = 'async'; im.src = img.currentSrc || img.src;
+    ready = im.decode().then(() => im).catch(() => null);
+  };
+  ScrollTrigger.create({ trigger, start: 'top 260%', onEnter: prepare, onEnterBack: prepare });
+  img.addEventListener('load', () => { if (ScrollTrigger.isInViewport(trigger, -1.6)) prepare(); }, { once: true });
+  let played = false;
+  ScrollTrigger.create({ trigger, start, onEnter: async () => {
+    if (played) return;
+    prepare();
+    const im = ready && (await Promise.race([ready, new Promise((r) => setTimeout(() => r(null), 60))]));
+    if (!im) return;   // not ready in time: the picture simply stays where it is
+    played = true;
     const ov = document.createElement('div'); ov.className = 'settle'; ov.setAttribute('aria-hidden', 'true');
-    const im = new Image(); im.alt = ''; im.src = img.currentSrc || img.src; im.style.objectPosition = getComputedStyle(img).objectPosition;
+    im.style.objectPosition = getComputedStyle(img).objectPosition;
     ov.append(im); document.body.append(ov);
     fig.classList.add('settling');
     const st = { k: 0 };
