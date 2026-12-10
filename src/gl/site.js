@@ -5,6 +5,7 @@
 import { Stage, PhotoShot, FilmShot, composite, loadImage, softness } from './gl.js';
 import { makeContent, loopAt } from './screen.js';
 import { filmB } from './film-b.js';
+import { startContact } from '../contact.js';
 import gsap from 'gsap';
 
 const M = (f) => new URL(`../media4/${f}`, import.meta.url).href;
@@ -242,11 +243,22 @@ export function run(film, { story } = {}) {
   const roofTo = portrait ? [0.5, 0.42] : [0.5, 0.33];
   const ctx = { film, portrait, cityCam, roofTo, portAt, routePts, routeHead, fleetPts, seg, smooth, inout, lerp, keys, clamp };
   const director = filmB;
+  // Contact: the window onto the screen of the taxi, where the visitor's company name lights up (contact.js)
+  const contact = startContact();
+  film.contact = contact;
+  // the camera frames the screen of the taxi so that its panel fills a window given in px of the browser window
+  // (the same framing as step 1 of How it works, film-b.js)
+  const frameScreen = (win) => {
+    const roof = film.shots.roof, g = film.rgeo, [[x0], [x1]] = g.face;
+    const pw = (x1 - x0) * 0.84;
+    const ia = roof.img[0] / roof.img[1], va = innerWidth / innerHeight, fit = va > ia ? [1, ia / va] : [va / ia, 1];
+    return { z: (win.w / innerWidth) * fit[0] / pw, at: film.faceUv(0.5, 0.49), to: [(win.x + win.w / 2) / innerWidth, (win.y + win.h / 2) / innerHeight] };
+  };
 
   function direct(y, t) {
     const vh = geo.vh, { city } = film.shots;
     const R = { a: city, b: null, mix: 0, mode: 0, on: true };
-    film.forceSymbol = false; city.route = null; city.fleet = null; film.scrimL = 0; film.scrimH = 0; film.want = {};
+    film.forceSymbol = false; film.say = ''; city.route = null; city.fleet = null; film.scrimL = 0; film.scrimH = 0; film.want = {};
     film.scrim = 0.3;
     if (city.words) city.words.k = 0;
     film.knock.k = 0;
@@ -274,13 +286,41 @@ export function run(film, { story } = {}) {
     if (!film.taxiReady) { Object.assign(city.cam, cityCam, { dolly: 0.13, zoom: 1.1 }); return R; }
     const S = story ? story.S : vh, len = story ? story.def.len : 0;
     const s = (y - S0) / S;
+    // 3. Contact: the screen of the taxi through the window, then, on the way out, the page opens in the arc at the
+    //    top while the camera pulls back to the roof; just before the footer the lens closes on the screen and lets
+    //    it go soft (the match cut of How it works)
+    const F0 = geo.foot.top - vh, C = contact;
+    if (y < F0 && C && C.on) {
+      const roof = film.shots.roof;
+      roof.screen.power = 1; roof.screen.wipe = C.wipe;
+      film.say = C.say;
+      // where the window is (it holds the top of the screen); before it appears, where it will be
+      const win = C.win || { x: (innerWidth - Math.min(innerWidth * 0.86, 1280)) / 2, y: 90, w: Math.min(innerWidth * 0.86, 1280), h: Math.min(innerWidth * 0.86, 1280) / 5.65 };
+      const fr = frameScreen(win);
+      let z = fr.z * (1 + 0.03 * C.arc), at = fr.at, to = fr.to;
+      // the roof of the taxi, framed so the picture never runs out below it
+      const e = inout(C.arc), zRoof = portrait ? 1.7 : 2.15, roofAt = [0.5, portrait ? 0.5 : 0.52];
+      if (C.arc > 0) {
+        z = Math.exp(lerp(Math.log(z), Math.log(zRoof), e));
+        at = [lerp(at[0], film.faceAt[0], e), lerp(at[1], film.faceAt[1], e)];
+        to = [lerp(to[0], roofAt[0], e), lerp(to[1], roofAt[1], e)];
+      }
+      Object.assign(roof.cam, { at, to, toK: 1, pivot: 0, x: 0, y: 0, dolly: 0.06, zoom: z, focus: 0.44, aperture: 0, maxR: 30 });
+      const close = seg(y, F0 - vh * 0.32, F0);
+      if (close > 0) {
+        const k = inout(close);
+        Object.assign(roof.cam, { at: film.faceAt, to: [0.5, lerp(roofAt[1], 0.5, k)], zoom: lerp(zRoof, portrait ? 4 : 5.5, k), aperture: lerp(0, 60, k), maxR: 44, focus: lerp(0.44, 0, smooth(seg(close, 0.4, 1))) });
+      }
+      film.scrim = 0.3 * e;
+      return { a: roof, mix: 0, mode: 0 };
+    }
     // 2. the story: the concept's own film
     if (s < len + 0.02) return director(ctx, s, t, R);
-    // 3. Contact covers the canvas; 4. the bookend: the opening picture returns, sharp, the camera at rest
-    const F0 = geo.foot.top - vh;
     if (y < F0) return { ...R, on: false };
-    const f = seg(y, F0, geo.foot.top + geo.foot.h - vh);
-    Object.assign(city.cam, cityCam, { dolly: 0.1 * (1 - inout(f)), zoom: 1.0 + 0.1 * (1 - inout(f)), aperture: 0 });
+    // 4. the bookend: the opening picture returns, first soft (the match cut), then sharp, the camera at rest
+    const f = seg(y, F0, geo.foot.top + geo.foot.h - vh), back = seg(y, F0, F0 + vh * 0.45);
+    Object.assign(city.cam, cityCam, { dolly: 0.1 * (1 - inout(f)), zoom: 1.0 + 0.1 * (1 - inout(f)),
+      focus: lerp(0.9, 0.05, smooth(seg(back, 0, 0.7))), aperture: lerp(60, 0, smooth(seg(back, 0.25, 1))), maxR: back < 1 ? 44 : 0 });
     film.scrim = 0.78;
     return R;
   }
@@ -322,7 +362,7 @@ export function run(film, { story } = {}) {
     stage.resize();
     if (film.taxiReady) {
       const m = loopAt(t);
-      if (film.forceSymbol) film.content.set(2, 0); else film.content.set(m.index, m.k);
+      if (film.forceSymbol) film.content.set(2, 0); else if (film.say) film.content.say(film.say); else film.content.set(m.index, m.k);
     }
     const tgt = (name, sh) => (softness(sh) > 12 ? stage.fbo(name + 'h', Math.ceil(stage.W / 2), Math.ceil(stage.H / 2)) : stage.fbo(name, stage.W, stage.H));
     const A_ = tgt('A', r.a), B_ = r.b && r.mix > 0 ? tgt('B', r.b) : null;
@@ -334,6 +374,7 @@ export function run(film, { story } = {}) {
     window.__frame = async (y, t) => {
       window.scrollTo(0, y);
       story?.update(y, t);
+      contact?.update();
       // every clip that is wanted is set to the time of the recording, so the recording is frame-exact
       const r = direct(y, t); clipsOn(r);
       for (const v of Object.values(film.clips)) {
@@ -352,11 +393,12 @@ export function run(film, { story } = {}) {
     if (t0 === null) t0 = now;
     const t = (now - t0) / 1000, y = Math.round(scrollY);
     const busy = story ? story.update(y, t) : false;
+    const cx = contact && film.taxiReady ? contact.update() : '';
     if (busy) film.busyUntil = t + 0.1;
     const clock = film.taxiReady ? loopAt(t) : { index: 0, k: 0 };
     let vid = '';
     for (const v of Object.values(film.clips)) if (!v.paused) vid += Math.floor(v.currentTime * 30) + ',';
-    const key = `${y}|${t < Math.max(16.5, film.animUntil || 0, film.busyUntil || 0) ? Math.round(t * 60) : 'r'}|${clock.index}|${Math.round(clock.k * 8)}|${vid}|${film.ready}|${film.taxiReady}|${film.sharpened}|${film.wordsV || 0}|${story ? story.whoRow : ''}|${innerWidth}x${innerHeight}`;
+    const key = `${y}|${t < Math.max(16.5, film.animUntil || 0, film.busyUntil || 0) ? Math.round(t * 60) : 'r'}|${clock.index}|${Math.round(clock.k * 8)}|${vid}|${film.ready}|${film.taxiReady}|${film.sharpened}|${film.wordsV || 0}|${story ? story.whoRow : ''}|${cx}|${innerWidth}x${innerHeight}`;
     const dt = now - last; last = now;
     if (key === lastKey) { if (dt > 4 && dt < 200) base += (dt - base) * 0.05; return; }
     lastKey = key;

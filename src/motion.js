@@ -44,7 +44,7 @@ export function start({ reduced, film = false }) {
 
 /* headings and statements rise into place once, on an expo ease (the story does its own in film mode) */
 function fades(still, film = false) {
-  const els = $$('.contact .display, .contact .lead, .contact-fig' + (film ? '' : ', .story .b-title, .story .b-text, .story .b-pic, .story .figs, .story .who-row'));
+  const els = $$('.contact .display, .contact .lead' + (film ? '' : ', .story .b-title, .story .b-text, .story .b-pic, .story .figs, .story .who-row'));
   if (still) {
     const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.style.opacity = 1; io.unobserve(e.target); } }));
     els.forEach((el) => { el.style.opacity = 0; el.style.transition = 'opacity .3s'; io.observe(el); });

@@ -168,7 +168,7 @@ let cueText = null, cueRaf = 0;
 const cueClear = () => {
   cueRaf = 0;
   if (!cue) return;
-  cueText = cueText || [...document.querySelectorAll('main h1, main h2, main h3, main p:not(.hero-cue), main figcaption, main .how-num, main label, main li, .foot p, .foot a')];
+  cueText = cueText || [...document.querySelectorAll('main h1, main h2, main h3, main p:not(.hero-cue), main figcaption, main .how-num, main label, main li, main input, main textarea, main .btn, .foot p, .foot a')];
   const c = cue.getBoundingClientRect(), pad = 10;
   const hit = cueText.some((e) => {
     const r = e.getBoundingClientRect();
@@ -349,6 +349,7 @@ form.addEventListener('submit', (e) => {
   if (!check()) { status.textContent = ''; return; }
   location.href = `mailto:${EMAIL}?subject=${encodeURIComponent('Campaign enquiry')}&body=${encodeURIComponent(body())}`;
   status.textContent = 'Your email app should open with the message ready. If it does not, use "Copy message".';
+  form.dispatchEvent(new CustomEvent('mm:sent'));   // the screen in Contact thanks the visitor (contact.js)
 });
 form.querySelector('[data-copy]').addEventListener('click', async () => {
   if (!check()) return;

@@ -191,6 +191,23 @@ async def main():
             hp = await pg.evaluate('''() => { let none = false; for (const sh of document.styleSheets) { try { for (const r of sh.cssRules) if (/cursor:\\s*none/.test(r.cssText)) none = true; } catch (e) {} }
               return { body: getComputedStyle(document.body).cursor, link: getComputedStyle(document.querySelector('#contact a, .bar-nav a')).cursor, po: !!document.querySelector('.po-cursor'), none }; }''')
             ok('the home page keeps the usual pointer', hp['body'] == 'auto' and hp['link'] == 'pointer' and not hp['po'] and not hp['none'], str(hp))
+            # Contact (10 December 2026): the company name lights up on the screen of the taxi as it is typed; the
+            # window sits where the film frames the screen; the page opens in the arc on the way out
+            cx = await pg.evaluate("!!window.__mmContact")
+            ok('Contact has the window onto the screen of the taxi', cx)
+            if cx:
+                await pg.evaluate("(()=>{const g=document.querySelector('.contact-grid');scrollTo(0,g.getBoundingClientRect().top+scrollY-innerHeight*0.45)})()"); await pg.wait_for_timeout(1500)
+                await pg.fill('#f-company', ''); await pg.fill('#f-name', '')
+                await pg.click('#f-company'); await pg.keyboard.type('Cedar Coffee', delay=30); await pg.wait_for_timeout(900)
+                st = await pg.evaluate("(()=>{const c=window.__mmContact,r=document.querySelector('[data-cx-screen]').getBoundingClientRect();return {say:c.say,wipe:c.wipe,on:c.on,win:c.win,r:[r.left,r.top,r.width,r.height],clip:getComputedStyle(document.querySelector('.cx-a')).clipPath.slice(0,12)}})()")
+                ok('the company name typed reaches the screen and is fully lit', st['say'] == 'Cedar Coffee' and st['wipe'] == 2 and st['on'], str(st)[:160])
+                ok('the page is cut exactly around the window', st['clip'].startswith('path') and st['win'] and abs(st['win']['x'] - st['r'][0]) < 1 and abs(st['win']['w'] - st['r'][2]) < 1, str(st)[:160])
+                await pg.fill('#f-company', ''); await pg.dispatch_event('#f-company', 'input'); await pg.wait_for_timeout(200)
+                ok('emptied, the screen returns to its own loop', await pg.evaluate("window.__mmContact.say") == '')
+                await pg.evaluate("document.activeElement.blur()")
+                await pg.evaluate("(()=>{const g=document.querySelector('.contact-grid');scrollTo(0,g.getBoundingClientRect().bottom+scrollY-innerHeight*0.85+innerHeight*1.0)})()"); await pg.wait_for_timeout(1500)
+                o = await pg.evaluate("({arc:window.__mmContact.arc,bar:document.querySelector('[data-bar]').classList.contains('is-light'),cue:document.querySelector('.hero-cue').classList.contains('on-light')})")
+                ok('on the way out the page opens in the arc and the header and cue turn light on the film', o['arc'] >= 0.999 and not o['bar'] and not o['cue'], str(o))
             ok('there is no sound switch and no sound', await pg.evaluate("!document.querySelector('[data-sound], .sound-btn, audio')"))
             ok('no script errors', not errs, str(errs[:3]))
             await b.close()
