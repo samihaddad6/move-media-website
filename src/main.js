@@ -39,6 +39,7 @@ if (wantFilm) {
 } else if (heroImg.complete && heroImg.naturalWidth) heroDone();
 else { heroImg.addEventListener('load', heroDone, { once: true }); heroImg.addEventListener('error', heroDone, { once: true }); }
 let motion = null;
+const storyReady = import('./story.js');
 const motionReady = import('./motion.js').then((m) => { motion = m; tick('code'); return m; });
 
 function finish() {
@@ -73,7 +74,11 @@ function finish() {
     after.then(() => setTimeout(warm, 400));
     motionReady.then((m) => {
       m.start({ reduced, lite, film: !!film });
-      if (film) { film.m.run(film.f); revealHeadline(); }
+      if (film) {
+        // version 6: the story in the middle of the page reads the scroll with the film
+        doc.classList.add('gl');
+        storyReady.then((sm) => { const st = sm.startStory(); film.m.run(film.f, { story: st }); revealHeadline(); import('./page-reveal.js').then((m) => m.startPageReveal(st)); });
+      }
     });
   });
 }
@@ -138,6 +143,24 @@ function watchCue() {
 }
 watchCue();
 const cueEnd = () => cue?.classList.toggle('at-end', scrollY > document.documentElement.scrollHeight - innerHeight * 1.12);
+// version 5: the cue steps aside while words pass under it (it never covers text), and returns once the space is clear
+let cueText = null, cueRaf = 0;
+const cueClear = () => {
+  cueRaf = 0;
+  if (!cue) return;
+  cueText = cueText || [...document.querySelectorAll('main h1, main h2, main h3, main p:not(.hero-cue), main figcaption, main .how-num, main label, main li, .foot p, .foot a')];
+  const c = cue.getBoundingClientRect(), pad = 10;
+  const hit = cueText.some((e) => {
+    const r = e.getBoundingClientRect();
+    if (r.bottom < c.top - pad || r.top > c.bottom + pad || r.right < c.left - pad || r.left > c.right + pad || !r.width) return false;
+    for (let p = e; p && p !== document.body; p = p.parentElement) { const st = getComputedStyle(p); if (st.visibility === 'hidden' || +st.opacity <= 0.02) return false; } return true;
+  });
+  cue.classList.toggle('veiled', hit);
+};
+addEventListener('scroll', () => { if (!cueRaf) cueRaf = requestAnimationFrame(cueClear); }, { passive: true });
+// words also arrive in time after the scroll stops (a title rising, a heading fading in): a light check five times a second
+setInterval(() => { if (!document.hidden && !cueRaf) cueRaf = requestAnimationFrame(cueClear); }, 200);
+addEventListener('resize', () => { cueText = null; });
 addEventListener('scroll', cueEnd, { passive: true }); cueEnd();
 let lastW = innerWidth;
 addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; watchTheme(); watchCue(); } });
@@ -197,7 +220,9 @@ menu.querySelectorAll('.menu-links a').forEach((a) => {
     a.addEventListener('pointerdown', () => { mq.style.transition = inner.style.transition = 'transform .45s cubic-bezier(.76, 0, .24, 1)'; mq.style.transform = inner.style.transform = 'none'; a.classList.add('lit'); });
     return;
   }
-  // the band comes in from the edge the pointer crossed, and leaves through the edge it crosses on the way out
+  // Round 3 (10 December 2026): back to the lit band of 4 December, at Sami's request (the trail under the mouse of
+  // version 6 is gone). The band comes in from the edge the pointer crossed, and leaves through the edge it crosses
+  // on the way out.
   const edge = (e) => { const r = a.getBoundingClientRect(); return e.clientY - r.top < r.height / 2 ? -1 : 1; };
   const place = (d, animate) => {
     const t = animate ? 'transform .55s cubic-bezier(.76, 0, .24, 1)' : 'none';
@@ -267,11 +292,9 @@ document.querySelectorAll('[data-video]').forEach((box) => {
       v.addEventListener('playing', () => v.classList.add('ready'), { once: true });
     }
   }, { rootMargin: '60% 0px' }).observe(box);
-  const row = box.closest('.who-row');
   new IntersectionObserver(([e]) => {
     if (!loaded || reduced) return;
-    // in the list, a card only plays while its line is open
-    if (e.isIntersecting && (!row || row.classList.contains('is-open'))) v.play().catch(() => {}); else v.pause();
+    if (e.isIntersecting) v.play().catch(() => {}); else v.pause();
   }, { threshold: 0.15 }).observe(box);
 });
 
