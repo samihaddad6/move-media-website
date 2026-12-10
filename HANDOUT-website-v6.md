@@ -128,7 +128,7 @@ Version 6 keeps the loading screen, the opening (MOVE, the flight into the O, th
 | `tools/v5/` | Version 5: `measure.py` (section lengths), `stills.py`, `record.py` and `compose.sh` (concept recordings on a simulated clock), `loadtime.py`. |
 | `src/gl/screen.js` | What the rooftop screen shows, on the 10-second clock. |
 | `src/motion.js` | GSAP scenes. The film flag skips the v3 scenes that the canvas replaces. Includes heading reveals, the How it works timer and the Coverage spread (`.k` tiles, `data-k` direction, `data-ks` strength). |
-| `src/main.js` | Loader, header and cue theme watching, the scroll cue end state, the menu (open and close, focus trap, Escape, the lit rows), the contact form, and lazy image warm-up after load. |
+| `src/main.js` | Loader, header (hides on scroll down, comes down when the mouse nears the top, section 19) and cue theme watching, the scroll cue end state, the menu (open and close, focus trap, Escape, the lit rows), the contact form, and lazy image warm-up after load. |
 | `src/style.css` | The whole design. `.gl` rules apply only in film mode. Section heights (version 5): hero 210svh (`.gl.hero-a .hero`), taxi 240vh (220vh on phones), about 140vh, How it works in normal flow (four rows of 46vh). |
 | `src/media4/` | Plates and depth maps, the geo JSONs, `city-front.png` and `city-tall-front.png` (masks of what stands in front of the opening's words: the outline of the city and the port, made with `tools/citymask.py`), `symbol-black.svg` (menu band), `coast-highway-1080.mp4`, `coast-highway-720.mp4`, `coast-poster.jpg`, and the logo and symbol SVGs. |
 | `src/img/` | Version 3 pictures (AVIF and WebP), used by the opaque sections and the fallback. |
@@ -286,3 +286,15 @@ Sami: "very nice"; asked for every passage to or from the white page to be the c
 ## 18. Round 4 approved, made the main website (10 December 2026)
 
 Sami: "let's keep the pointer as it was and put the round 4 version as the main website. It is very nice." Done: round 4 frozen on `v6-round4` (252e093, with the pointer study); then on `v6` the pointer study was taken off the site (the `?pointer` hook in `main.js`, `pointer-options.html`, `src/pointer-lab.*`, `src/pointer-options.*`; all still on `v6-round4`), the site keeps the usual pointer, and `v6` was merged into `main` (main's own tree was identical to `v4-final`, so the merge carries version 6 unchanged). The main site `move-media` (`srv-dc1pfvl9fdbs73bggfcg`) was deployed from `main` and checked on Sami's laptop. Going back to version 4 now means pointing `move-media` (and `move-media-v6`) to `v4-final`.
+
+## 19. The header comes down at the top of the screen (10 December 2026)
+
+Sami: "every time that you move your mouse up to, like, for example, the 10% of the screen on the top, the menu bar appear, the bar with the Move Media logo that you can press, and the menu and contact option."
+
+**Behaviour** (`src/main.js`, the header block). The scroll rule is unchanged: the header hides going down (past 120 px) and returns going up. On top of it, with a mouse only (`(hover: hover) and (pointer: fine)`, `pointerType === 'mouse'`), the header comes down as soon as the pointer enters the top tenth of the screen (never less than the header's height + 8 px; 90 px at 1440 x 900), with the same slide as the scroll (`transform .7s var(--ease)`), and its usual colour for whatever is under it (dark on the film, light on the paper, solid band once off the very top). It stays while the pointer is in that band, 24 px below it, or on the header itself. When the pointer leaves, it waits 0.32 s (a quick pass through the band does not make it flicker), then goes back up only if the scroll had hidden it. Leaving the window through the top (towards the browser tabs) keeps it down; through any other side lets it go. The logo (back to the top), Menu and Contact work from the header brought down this way. After a jump from a link, the header stays down until the next scroll, as before. Phones and tablets: unchanged.
+
+**Code.** `scrollHide` (what the scroll wants) and `peek` (the pointer near the top) are combined in `setBar()`: hidden = `scrollHide && !peek && !menuOpen && !navigating`. The anchor jump's `arrived()` now also clears `scrollHide`.
+
+**Tests.** `tools/test_clicks.py`: 46/46 at 1440 x 900, 45/45 at 375 x 812. A separate check at 1440 x 900: hidden after scrolling down; down within 0.15 s with the pointer at 8 % of the height; still down at 10.5 %; still down 0.1 s after leaving; up again 0.6 s after; Menu opens from it; the logo returns to the top. At 375 x 812 the header still hides on scroll.
+
+**Where it is.** `v6` (and https://move-media-v6.onrender.com) for Sami to try; the main website (`main`) is unchanged until he approves. To drop it, point move-media-v6 back to `main`.

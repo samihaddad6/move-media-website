@@ -109,13 +109,33 @@ function revealHeadline() {
 const bar = document.querySelector('[data-bar]');
 let menuOpen = false, closeTimer = 0, navigating = false;
 let lastY = scrollY;
+// scrollHide: what the scroll wants (hidden going down); peek: the mouse is near the top of the screen
+let scrollHide = false, peek = false, peekTimer = 0;
+const setBar = () => bar.classList.toggle('hide', scrollHide && !peek && !menuOpen && !navigating);
 function onScroll() {
   const y = scrollY;
   bar.classList.toggle('solid', y > 40);
-  if (Math.abs(y - lastY) > 6) { bar.classList.toggle('hide', y > lastY && y > 120 && !menuOpen && !navigating); lastY = y; }
+  if (Math.abs(y - lastY) > 6) { scrollHide = y > lastY && y > 120; lastY = y; setBar(); }
 }
 addEventListener('scroll', onScroll, { passive: true });
 onScroll();
+/* Sami, 10 December 2026: with a mouse, the header comes down as soon as the pointer enters the top tenth
+   of the screen (never less than the header's own height), and stays while the pointer is in that band or
+   on the header. Leaving, it waits a moment (so a pass through the band does not make it flicker) and goes
+   back up only if the scroll had hidden it. Touch screens keep the scroll behaviour alone. */
+if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+  const zone = () => Math.max(innerHeight * 0.1, bar.offsetHeight + 8);
+  const peekOn = () => { clearTimeout(peekTimer); if (!peek) { peek = true; setBar(); } };
+  const peekOff = (ms) => { if (!peek) return; clearTimeout(peekTimer); peekTimer = setTimeout(() => { peek = false; setBar(); }, ms); };
+  addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    // a little extra room on the way out, so the edge of the band is not a tripwire
+    if (e.clientY <= zone() || (peek && e.clientY <= zone() + 24) || bar.contains(e.target)) peekOn();
+    else peekOff(320);
+  }, { passive: true });
+  // the pointer leaving the window through the top (towards the tabs) keeps it; through any other side lets it go
+  document.documentElement.addEventListener('mouseleave', (e) => { if (e.clientY > 0) peekOff(320); });
+}
 // the header follows the colour of whatever sits under its own middle line
 const themed = [...document.querySelectorAll('[data-theme]')];
 let themeIO;
@@ -245,7 +265,7 @@ document.addEventListener('click', (e) => {
   const dist = Math.abs(top - scrollY);
   // the header stays in view during and after a jump the visitor asked for
   navigating = true; bar.classList.remove('hide');
-  const arrived = () => { navigating = false; lastY = scrollY; };
+  const arrived = () => { navigating = false; scrollHide = false; lastY = scrollY; };
   if (motion?.lenis) motion.lenis.scrollTo(top, { duration: Math.min(2.2, 0.9 + dist / 9000), force: true, onComplete: arrived });
   else if (reduced) { scrollTo(0, top); arrived(); }
   else glide(el, Math.min(1600, 700 + dist / 12), arrived);
