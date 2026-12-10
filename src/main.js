@@ -234,12 +234,6 @@ menu.querySelectorAll('.menu-links a').forEach((a) => {
   a.addEventListener('mouseleave', (e) => { place(edge(e), true); setTimeout(() => { if (!a.matches(':hover')) a.classList.remove('lit'); }, 600); });
 });
 
-/* ---------- round 4: pointer ideas, only when the address asks for one (?pointer=1 to 5); never by default ---------- */
-{
-  const pq = +new URLSearchParams(location.search).get('pointer');
-  if (pq >= 1 && pq <= 5) Promise.all([import('./pointer-lab.js'), import('./story-b.js')]).then(([lab, sb]) => lab.startPointer(pq, lab.homeSurface(sb.paperNow)));
-}
-
 /* ---------- anchor links go through the smooth scroll when it runs ---------- */
 document.addEventListener('click', (e) => {
   const a = e.target.closest('a[href^="#"]');

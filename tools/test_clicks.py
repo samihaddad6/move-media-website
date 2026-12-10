@@ -3,7 +3,7 @@ the story in the middle of the page; no text may overlap other text along it; th
 film; the menu reveal only with a mouse; Coverage stays removed.
 Round 2 (10 December 2026): no sentence says a side can show a different advertisement; the photographs of "The
 screen, in detail." never cover the title or the running foot; the menu shape and the white-page reveal exist only with
-a mouse and sit on the pointer; the pointer options page does not change the pointer of the home page."""
+a mouse and sit on the pointer; the home page keeps the usual pointer."""
 import asyncio, subprocess, time, json, sys
 from playwright.async_api import async_playwright
 
@@ -187,10 +187,10 @@ async def main():
                 await pg.keyboard.press('Escape'); await pg.wait_for_timeout(800)
             else:
                 ok('no white-page reveal on a touch screen', await pg.evaluate("!document.querySelector('.page-lit')"))
-            # round 2: the study of pointer options does not change the pointer of the home page
+            # the home page keeps the usual pointer (Sami's decision, 10 December 2026)
             hp = await pg.evaluate('''() => { let none = false; for (const sh of document.styleSheets) { try { for (const r of sh.cssRules) if (/cursor:\\s*none/.test(r.cssText)) none = true; } catch (e) {} }
               return { body: getComputedStyle(document.body).cursor, link: getComputedStyle(document.querySelector('#contact a, .bar-nav a')).cursor, po: !!document.querySelector('.po-cursor'), none }; }''')
-            ok('the pointer options page does not change the pointer on the home page', hp['body'] == 'auto' and hp['link'] == 'pointer' and not hp['po'] and not hp['none'], str(hp))
+            ok('the home page keeps the usual pointer', hp['body'] == 'auto' and hp['link'] == 'pointer' and not hp['po'] and not hp['none'], str(hp))
             ok('there is no sound switch and no sound', await pg.evaluate("!document.querySelector('[data-sound], .sound-btn, audio')"))
             ok('no script errors', not errs, str(errs[:3]))
             await b.close()

@@ -1,10 +1,10 @@
 # Move Media website, version 6
 
 This branch, `v6`, holds version 6: the opening, the first screen, the menu, the contact section and the footer of
-version 5, a new reveal in the menu (the lit rows are discovered under the mouse), and a completely new middle of the
-page, told as one continuous story over the film. Version 5 is frozen on the branch `v5-final` and version 4 on
-`v4-final`; neither is ever changed. Version 6 is online at https://move-media-v6.onrender.com and is not merged into
-`main` until Sami approves it in writing. Sami chose concept B, "The window", on 9 December 2026; it is the home page
+version 5, and a completely new middle of the page, told as one continuous story over the film. Version 5 is frozen on
+the branch `v5-final` and version 4 on `v4-final`; neither is ever changed. Version 6 is online at
+https://move-media-v6.onrender.com, and since 10 December 2026, with Sami's written approval ("put the round 4 version
+as the main website"), it is also the main website, https://move-media.onrender.com (branch `main`). Sami chose concept B, "The window", on 9 December 2026; it is the home page
 of version 6 (concept A of the concept round stays in the git history, commit e77b20f).
 
 ## How to go back to version 4, version 5, or an earlier round of version 6
@@ -15,11 +15,12 @@ first round of version 6 (concept B as built on 9 December, before the second ro
 the branch `v6-round1` (commit 3a2630a), and the second round (as delivered on 10 December, before the third round of
 changes) on the branch `v6-round2` (commit 5473ebe), and the third round (as delivered on 10 December, before the arcs and
 the new pointer ideas of the fourth round) on the branch `v6-round3` (commit 92c892c). The sites
-https://move-media-v4.onrender.com and https://move-media-v5.onrender.com still show versions 4 and 5, and the main site
-https://move-media.onrender.com still shows version 4 until Sami decides otherwise.
+https://move-media-v4.onrender.com and https://move-media-v5.onrender.com still show versions 4 and 5. The main site
+https://move-media.onrender.com shows version 6 (round 4) since 10 December 2026, and round 4 is also saved for good on
+the branch `v6-round4`.
 
 To go back, you only need to write to Claude: "go back to version 4", "go back to version 5", "go back to version 6
-round 1", "go back to version 6 round 2" or "go back to version 6 round 3". Claude will then point every website that shows version 6 (move-media-v6, and the main site move-media if
+round 1", "go back to version 6 round 2" or "go back to version 6 round 3" (the main website itself is round 4, on `main` and `v6-round4`). Claude will then point every website that shows version 6 (move-media-v6, and the main site move-media if
 version 6 has been merged into it) to the branch `v4-final`, `v5-final`, `v6-round1`, `v6-round2` or `v6-round3` in one step, wait for the new
 deploy to finish, and confirm the result to you. Going back to a round of version 6 works exactly the same way as going
 back to version 4 or 5: only the name of the branch changes.
