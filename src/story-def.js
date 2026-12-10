@@ -9,27 +9,30 @@
 // works; the window grows to the whole frame and the camera pulls back to the taxi and out to the city at night; the
 // page returns for the two faces; the window opens once more onto the traffic of Beirut for the figures; the page
 // returns for a row of cards, Who it is for.
+// Round 4 (10 December 2026): every passage to or from the white page is the same arc at the top of the screen, and
+// slower, so it shows at an ordinary pace. To leave room for the arcs without any words being half covered, the
+// statement starts at 0.6 (was 0.4), Two faces 0.4 screens later and the figures and Who it is for 0.65 later.
 const BASE = {
-  len: 18.75,
+  len: 19.4,
   beats: {
-    statement: [0.4, 2.4],
+    statement: [0.6, 2.4],
     detail: [2.4, 4.7],
     step1: [4.7, 6.55],
     step2: [6.55, 8.4],
     step3: [8.7, 10.5],
     step4: [10.5, 12.3],
-    faces: [12.3, 14.1],
-    figures: [14.6, 16.35],
-    who: [16.7, 18.75],
+    faces: [12.7, 14.5],
+    figures: [15.25, 17.0],
+    who: [17.35, 19.4],
   },
   // Round 3: the menu and footer links land where their part is fully in, not where it starts: About when every word of
   // the statement is lit, How it works when the window is fully open in the page, Who it is for when the paper is up
   // and the cards stand at their place
-  anchors: { about: 1.9, how: 5.0, who: 17.1 },
+  anchors: { about: 1.9, how: 5.0, who: 17.75 },
   timer: [6.7, 8.25],
   who: null,
   // the names of the parts, printed at the foot of the paper
-  parts: [[0, 'About'], [4.6, 'How it works'], [12.25, 'Two faces'], [16.55, 'Who it is for']],
+  parts: [[0, 'About'], [4.6, 'How it works'], [12.65, 'Two faces'], [17.2, 'Who it is for']],
 };
 
 // Round 2 (10 December 2026): the photographs of "The screen, in detail." are about 20 percent bigger, and each

@@ -16,27 +16,32 @@ const lerp = (a, b, k) => a + (b - a) * k;
 
 // what the paper is doing right now, for the reveal on the white pages (page-reveal.js): how far it is up, and the
 // window onto the film in px of the browser window, when there is one
-export const paperNow = { on: 0, win: null };
+export const paperNow = { on: 0, win: null, hole: 0 };
 
 // the paper and its window along the story (s in screens): when the paper is up, when the window opens, when it
 // fills the frame. Shared with the film (gl/film-b.js), so the page and the camera move as one.
+// Round 4 (10 December 2026): every passage to or from the white page is one arc at the top of the screen. The paper
+// always shows everything but a circle centred on the middle of the top edge; `hole` is that circle's size (0 none,
+// 1 reaching the bottom corners, so no paper left). Onto the white page the circle closes (the city, the film, the
+// traffic hang from the top in a half circle that closes up into it); off the white page it opens again from the top.
+// Each arc takes 0.65 to 1.45 screens, eased gently, so it shows at an ordinary pace.
+const ease = (x) => 0.5 - 0.5 * Math.cos(Math.PI * clamp(x));
 export function paperAt(def, s) {
   const B = def.beats;
-  const w1 = { open: [B.step1[0] - 0.3, B.step1[0] + 0.15], grow: [B.step3[0] - 0.42, B.step3[0] + 0.02] };
-  const w2 = { open: [B.figures[0] - 0.45, B.figures[0] - 0.22], grow: [B.figures[0] - 0.22, B.figures[0] + 0.05] };
-  let on, win = null;
-  if (s < B.step3[0] + 0.1) {
-    // round 3: from the city at night to the white page, a circle closes in on the city (see the iris in extraB)
-    on = inout(seg(s, -0.4, 0.45));
-    if (s > w1.open[0]) win = { open: inout(seg(s, ...w1.open)), big: inout(seg(s, ...w1.grow)) };
-  } else if (s < B.figures[0] + 0.1) {
-    on = inout(seg(s, B.faces[0] - 0.3, B.faces[0] + 0.2));
-    if (s > w2.open[0]) win = { open: inout(seg(s, ...w2.open)), big: inout(seg(s, ...w2.grow)) };
+  const w1 = { open: [B.step1[0] - 0.3, B.step1[0] + 0.15], grow: [B.step3[0] - 0.55, B.step3[0] + 0.12] };
+  const w2 = { open: [B.figures[0] - 0.7, B.figures[0] - 0.5], grow: [B.figures[0] - 0.5, B.figures[0] + 0.1] };
+  let on, hole, win = null;
+  if (s < B.step3[0] + 0.3) {
+    on = ease(seg(s, -0.9, B.statement[0] - 0.05)); hole = 1 - on;
+    if (s > w1.open[0]) win = { open: inout(seg(s, ...w1.open)), big: ease(seg(s, ...w1.grow)) };
+  } else if (s < B.figures[0] + 0.3) {
+    on = ease(seg(s, B.faces[0] - 0.45, B.faces[0] + 0.25)); hole = 1 - on;
+    if (s > w2.open[0]) win = { open: inout(seg(s, ...w2.open)), big: ease(seg(s, ...w2.grow)) };
   } else {
-    on = inout(seg(s, B.who[0] - 0.35, B.who[0]));
+    on = ease(seg(s, B.who[0] - 0.55, B.who[0] + 0.15)); hole = 1 - on;
   }
-  if (win && win.big >= 1) on = 0;
-  return { on, win };
+  if (win) { hole = Math.max(hole, win.big); if (win.big >= 1) on = 0; }
+  return { on, win, hole };
 }
 
 export function extraB(root, def) {
@@ -81,29 +86,28 @@ export function extraB(root, def) {
     });
     return { W, H, S, phone, GH, items };
   };
-  let lastWords = -1, lastPart = '';
+  let lastWords = -1, lastPart = '', paperFixed = false;
   return (s, S) => {
     const W = innerWidth, H = innerHeight, phone = W / H < 0.8;
     // 1. the paper, and its window
     const P = paperAt(def, s);
-    paper.style.visibility = P.on > 0.001 ? 'visible' : 'hidden';
-    const iris = s < B.statement[0] + 0.3, R0 = Math.hypot(W / 2, H) + 2, ir = R0 * (1 - P.on);
-    if (iris) {
-      // Round 3 (10 December 2026, at Sami's request): the first page closes in an arc on the top of the screen. The
-      // white page rises from below with a round edge; the city at night is left in a half circle hanging from the
-      // top edge, the width of the screen across, which closes up into the top as the visitor scrolls, until only the
-      // white page is left. It follows the scroll both ways.
-      const r = ir, cx = W / 2, cy = 0;
-      paper.style.clipPath = r < 0.5 ? 'none' : `path(evenodd, "M0 0H${W}V${H}H0Z M${(cx - r).toFixed(1)} ${cy.toFixed(1)}a${r.toFixed(1)} ${r.toFixed(1)} 0 1 0 ${(2 * r).toFixed(1)} 0a${r.toFixed(1)} ${r.toFixed(1)} 0 1 0 ${(-2 * r).toFixed(1)} 0Z")`;
-    } else paper.style.clipPath = `inset(${((1 - P.on) * 100).toFixed(2)}% 0 0 0)`;
+    const R0 = Math.hypot(W / 2, H) + 2, ir = R0 * P.hole;
+    paper.style.visibility = P.hole < 0.999 ? 'visible' : 'hidden';
+    // before the story reaches the top of the screen (the arc over the skyline begins while the first screen is
+    // still scrolling up), the paper is held to the screen, so the arc always meets the top edge
+    const early = s < 0;
+    if (early !== paperFixed) { paperFixed = early; paper.style.position = early ? 'fixed' : ''; }
+    // the arc: the white page is everything but a circle centred on the middle of the top edge
+    paper.style.clipPath = ir < 0.5 ? 'none' : `path(evenodd, "M0 0H${W}V${H}H0Z M${(W / 2 - ir).toFixed(1)} 0a${ir.toFixed(1)} ${ir.toFixed(1)} 0 1 0 ${(2 * ir).toFixed(1)} 0a${ir.toFixed(1)} ${ir.toFixed(1)} 0 1 0 ${(-2 * ir).toFixed(1)} 0Z")`;
+    paperNow.hole = ir;
     const r = screenWindow();
     if (P.win) {
-      const o = P.win.open, big = P.win.big;
-      let w = r.w * (0.25 + 0.75 * smooth(seg(o, 0, 0.6))), h = r.h * o, x = (W - w) / 2, y = r.cy - h / 2;
-      if (big > 0) { x = lerp(x, 0, big); y = lerp(y, 0, big); w = lerp(w, W, big); h = lerp(h, H, big); }
+      const o = P.win.open;
+      // the window keeps its size: since round 4 the page opens around it in the arc at the top
+      const w = r.w * (0.25 + 0.75 * smooth(seg(o, 0, 0.6))), h = r.h * o, x = (W - w) / 2, y = r.cy - h / 2;
       win.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
       win.style.width = `${w.toFixed(1)}px`; win.style.height = `${h.toFixed(1)}px`;
-      win.style.borderRadius = `${lerp(4, 0, big).toFixed(1)}px`;
+      win.style.borderRadius = '4px';
       // the printed surface stops at the edge of the window, so nothing of it falls on the screen
       paperNow.win = { x, y, w, h };
       deco.style.clipPath = `path(evenodd, "M0 0H${W}V${H}H0Z M${x.toFixed(1)} ${y.toFixed(1)}h${w.toFixed(1)}v${h.toFixed(1)}h${(-w).toFixed(1)}Z")`;
@@ -118,10 +122,10 @@ export function extraB(root, def) {
     if (name !== lastPart) { lastPart = name; part.textContent = name; }
     // the header and the scroll cue take the colour of what is under them
     if (s > -0.45 && s < def.len) {
-      // while the arc closes, the cue turns dark as soon as the white passes it at the bottom, the header once the
-      // white reaches its corners
-      const light = iris ? ir < Math.hypot(W / 2 - 70, 36) : P.on > 0.5 && !(P.win && P.win.big > 0.5);
-      const cueLight = iris ? ir < H - 80 : light;
+      // while an arc moves, the cue is dark while the white is under it at the bottom, the header while the white
+      // covers its corners
+      const light = P.hole < 0.999 && ir < Math.hypot(W / 2 - 70, 36);
+      const cueLight = P.hole < 0.999 && ir < H - 80;
       bar.classList.toggle('is-light', light); cue?.classList.toggle('on-light', cueLight);
     }
     // 2. the statement lights word by word as the visitor scrolls through it

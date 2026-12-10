@@ -7,19 +7,20 @@ page, told as one continuous story over the film. Version 5 is frozen on the bra
 `main` until Sami approves it in writing. Sami chose concept B, "The window", on 9 December 2026; it is the home page
 of version 6 (concept A of the concept round stays in the git history, commit e77b20f).
 
-## How to go back to version 4, version 5, or round 1 or 2 of version 6
+## How to go back to version 4, version 5, or an earlier round of version 6
 
 Both earlier versions are saved for good on their own branches of this repository, and nothing is ever added to them:
 version 4 on `v4-final` (commit b65925c) and version 5 on `v5-final` (commit 112aa93). Since 10 December 2026, the
 first round of version 6 (concept B as built on 9 December, before the second round of changes) is also saved for good on
 the branch `v6-round1` (commit 3a2630a), and the second round (as delivered on 10 December, before the third round of
-changes) on the branch `v6-round2` (commit 5473ebe). The sites
+changes) on the branch `v6-round2` (commit 5473ebe), and the third round (as delivered on 10 December, before the arcs and
+the new pointer ideas of the fourth round) on the branch `v6-round3` (commit 92c892c). The sites
 https://move-media-v4.onrender.com and https://move-media-v5.onrender.com still show versions 4 and 5, and the main site
 https://move-media.onrender.com still shows version 4 until Sami decides otherwise.
 
 To go back, you only need to write to Claude: "go back to version 4", "go back to version 5", "go back to version 6
-round 1" or "go back to version 6 round 2". Claude will then point every website that shows version 6 (move-media-v6, and the main site move-media if
-version 6 has been merged into it) to the branch `v4-final`, `v5-final`, `v6-round1` or `v6-round2` in one step, wait for the new
+round 1", "go back to version 6 round 2" or "go back to version 6 round 3". Claude will then point every website that shows version 6 (move-media-v6, and the main site move-media if
+version 6 has been merged into it) to the branch `v4-final`, `v5-final`, `v6-round1`, `v6-round2` or `v6-round3` in one step, wait for the new
 deploy to finish, and confirm the result to you. Going back to a round of version 6 works exactly the same way as going
 back to version 4 or 5: only the name of the branch changes.
 
@@ -27,7 +28,7 @@ If you ever want to do it yourself, it takes one minute:
 
 1. Open https://dashboard.render.com and click the site that shows version 6 (move-media-v6, or the main site
    move-media if version 6 has been merged into it).
-2. Open Settings, find Branch, and change it to `v4-final`, `v5-final`, `v6-round1` or `v6-round2`. Save.
+2. Open Settings, find Branch, and change it to `v4-final`, `v5-final`, `v6-round1`, `v6-round2` or `v6-round3`. Save.
 3. Render rebuilds the site by itself. After about two minutes it shows the version you chose.
 
 Nothing is lost: version 6 stays on its own branch `v6` and can be shown again the same way.

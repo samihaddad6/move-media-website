@@ -1,0 +1,66 @@
+/* Round 4 (10 December 2026): five new pointer ideas for Move Media, to try with ?pointer=1 to ?pointer=5 on the
+   home page, or on /pointer-options.html. Nothing here applies to the site unless the address asks for it. */
+html.pl-on, html.pl-on * { cursor: none !important; }
+html.pl-on input, html.pl-on textarea, html.pl-on select { cursor: text !important; }
+.pl { position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none; }
+.pl.off { opacity: 0; }
+.pl > * { position: absolute; left: 0; top: 0; }
+.plx { mix-blend-mode: difference; }
+.pl-ease { transition-timing-function: cubic-bezier(.2, .8, .2, 1); }
+
+/* 1. The rooftop screen: a tiny rooftop screen rides with the pointer. A small point marks the exact tip; beside it,
+   a black screen shows the Move Media symbol, and over anything that can be clicked it runs the name of what you
+   point at, in lit orange pixels. */
+.pl1 .tip { width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #fff; }
+.pl1 .scr { left: 14px; top: 14px; height: 22px; min-width: 22px; padding: 0 7px; border-radius: 3px; background-color: #0B0B0C;
+  background-image: radial-gradient(circle at 1.25px 1.25px, rgba(255,255,255,.07) .7px, transparent .9px); background-size: 2.5px 2.5px;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 6px 18px rgba(0,0,0,.22); display: flex; align-items: center; gap: 6px; overflow: hidden;
+  transition: width .28s cubic-bezier(.2,.8,.2,1), opacity .2s; white-space: nowrap; }
+.pl1 .scr img { width: 12px; height: 12px; flex: none; }
+.pl1 .scr b { font: 700 11px/1 'Inter Display', system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #FF5A1F;
+  -webkit-mask: radial-gradient(circle at 1.1px 1.1px, #000 .95px, transparent 1.15px) 0 0 / 2.2px 2.2px; mask: radial-gradient(circle at 1.1px 1.1px, #000 .95px, transparent 1.15px) 0 0 / 2.2px 2.2px;
+  transform: scale(1.0); }
+.pl1:not(.link) .scr b { display: none; }
+
+/* 2. The lens ("Screen on" everywhere): a disc that turns what lies beneath it to its negative in black and white
+   (never into other colours), white words on black on the white page, black on white over the dark parts; it opens wide over anything that can be clicked,
+   and over photographs and the film it becomes a fine ring so pictures are never turned to their negative. */
+.pl2 .disc { width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; -webkit-backdrop-filter: grayscale(1) invert(1); backdrop-filter: grayscale(1) invert(1);
+  transition: transform .3s cubic-bezier(.2,.8,.2,1), opacity .2s; }
+.pl2.link .disc { transform: scale(2.1); }
+.pl2.media .disc { transform: scale(.28); opacity: 0; }
+.pl2 .ring { width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255,255,255,.9); opacity: 0;
+  transition: opacity .2s; }
+.pl2.media .ring { opacity: 1; }
+
+/* 3. The magnetic frame (after the iPad pointer): a soft round point; near anything that can be clicked it lets go
+   of the mouse's exact position and settles around the link as a rounded frame, leaning slightly towards the pointer. */
+.pl3 .blob { width: 20px; height: 20px; border-radius: 10px; background: rgba(11,11,12,.16);
+  transition: width .24s cubic-bezier(.2,.8,.2,1), height .24s cubic-bezier(.2,.8,.2,1), border-radius .24s, background .2s; }
+.pl3.dark .blob { background: rgba(255,255,255,.24); }
+.pl3.link .blob { background: rgba(255,90,31,.16); box-shadow: inset 0 0 0 1px rgba(255,90,31,.55); }
+.pl3.link .tip { opacity: 0; }
+.pl3 .tip { width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: #fff; transition: opacity .15s; }
+
+/* 4. The viewfinder: the site is a film, so the pointer is a camera's focus frame. Four fine corners around a point;
+   over anything that can be clicked, the frame locks onto it; over photographs and the film it opens wider, like a
+   lens finding focus. */
+.pl4 .vf { width: 26px; height: 26px; transition: width .26s cubic-bezier(.2,.8,.2,1), height .26s cubic-bezier(.2,.8,.2,1); }
+.pl4 .vf i { position: absolute; width: 7px; height: 7px; border: 0 solid #fff; }
+.pl4 .vf i:nth-child(1) { left: 0; top: 0; border-left-width: 1.5px; border-top-width: 1.5px; }
+.pl4 .vf i:nth-child(2) { right: 0; top: 0; border-right-width: 1.5px; border-top-width: 1.5px; }
+.pl4 .vf i:nth-child(3) { left: 0; bottom: 0; border-left-width: 1.5px; border-bottom-width: 1.5px; }
+.pl4 .vf i:nth-child(4) { right: 0; bottom: 0; border-right-width: 1.5px; border-bottom-width: 1.5px; }
+.pl4 .dot { width: 3px; height: 3px; margin: -1.5px 0 0 -1.5px; border-radius: 50%; background: #fff; transition: opacity .15s; }
+.pl4.link .dot { opacity: 0; }
+
+/* 5. The label: a fine point that opens over anything that can be clicked into a disc saying what a click will do
+   (Open, Menu, Close, Send), ink on the white page, white on the film. */
+.pl5 .dot { width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #fff; transition: transform .25s cubic-bezier(.2,.8,.2,1), opacity .15s; }
+.pl5.link .dot { transform: scale(0); opacity: 0; }
+.pl5 .lab { width: 78px; height: 78px; margin: -39px 0 0 -39px; border-radius: 50%; background: #0B0B0C; color: #fff; display: grid; place-items: center;
+  font: 700 13px/1 'Inter Display', system-ui, sans-serif; letter-spacing: .01em; transform: scale(0); transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+.pl5.dark .lab { background: #fff; color: #0B0B0C; }
+.pl5.link .lab { transform: scale(1); }
+
+@media (prefers-reduced-motion: reduce) { .pl *, .pl { transition: none !important; } }

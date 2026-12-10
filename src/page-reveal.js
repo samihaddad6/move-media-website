@@ -191,6 +191,8 @@ export function startPageReveal(story) {
           if (r.width && hit(r, D) && getComputedStyle(p).visibility === 'visible') ctx.fillRect(r.left, r.top, r.width, r.height);
         }
         if (paperNow.win) { const w = paperNow.win; ctx.fillStyle = '#000'; ctx.fillRect(w.x - 1, w.y - 1, w.w + 2, w.h + 2); }
+        // and never over the film where the arc at the top has opened the page
+        if (paperNow.hole > 0.5) { ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(W / 2, 0, paperNow.hole + 1, 0, Math.PI * 2); ctx.fill(); }
         const hb = bar && !bar.classList.contains('hide') ? bar.getBoundingClientRect().bottom + 12 : 0;
         if (hb > D.y) { const g = ctx.createLinearGradient(0, 0, 0, hb); g.addColorStop(0, '#000'); g.addColorStop(0.7, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(D.x, 0, D.w, hb); }
         if (cue && +getComputedStyle(cue).opacity > 0.05) {

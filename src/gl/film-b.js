@@ -1,7 +1,7 @@
 // "The window": the film seen through the window in the page (story-b.js draws the paper and the window).
 // While the window is the shape of the rooftop screen, the camera frames the screen of the taxi so that it fills the
 // window exactly: the page shows the screen itself. The new advertisement lights row by row, the loop runs; then the
-// window grows to the whole frame while the camera pulls back to the roof of the taxi, closes on the symbol, and the
+// page opens around the window in an arc from the top (round 4) while the camera pulls back to the roof of the taxi, closes on the symbol, and the
 // same light is found in the city at night, where the fleet lights up; the light travels its route. Later the window
 // opens once more, onto the traffic of Beirut by day, for the figures.
 // s is the position in the story, in screens (see story-def.js).
@@ -15,16 +15,16 @@ export function filmB(c, s, t, R) {
   roof.screen.power = 1; roof.screen.wipe = 2;
   film.scrim = 0; film.scrimL = 0;
   // the traffic is fetched while the visitor reads the two faces, and plays from just before the window opens
-  if (s > B.step4[0]) film.want.traffic = s > B.figures[0] - 0.7 && s < B.who[0] + 0.1 ? 2 : 1;
+  if (s > B.step4[0]) film.want.traffic = s > B.figures[0] - 0.9 && s < B.who[0] + 0.25 ? 2 : 1;
   // under the paper: the city as the opening left it (the paper rises over it), then nothing to draw
   if (s < B.step1[0] - 0.4) {
-    if (s > 0.6) return { ...R, on: false };
+    if (s > B.statement[0]) return { ...R, on: false };
     Object.assign(city.cam, cityCam, { dolly: 0.13, zoom: 1.1 });
     return R;
   }
   // the traffic of Beirut, first through the window, then the whole frame, dimmed under the figures
-  if (s > B.figures[0] - 0.5) {
-    if (s > B.who[0] + 0.05 || !traffic) return { ...R, on: false };
+  if (s > B.figures[0] - 0.75) {
+    if (s > B.who[0] + 0.2 || !traffic) return { ...R, on: false };
     const P = paperAt(D, s), big = P.win ? P.win.big : 1;
     traffic.focal = [0.5, 0.55];
     traffic.cam.zoom = lerp(1.18, 1.04, inout(big)) + 0.06 * seg(s, B.figures[0], B.who[0]);
@@ -39,7 +39,7 @@ export function filmB(c, s, t, R) {
   const win = screenWindow();
   const zWin = (win.w / innerWidth) * fit[0] / pw;
   const panelAt = face(0.5, 0.49), winTo = [0.5, win.cy / innerHeight];
-  const m3 = B.step3[0] - 0.42, pull = B.step3[0] + 0.25, sym = B.step3[0] + 0.75, cut = B.step3[0] + 1.05;
+  const m3 = B.step3[0] - 0.55, pull = B.step3[0] + 0.25, sym = B.step3[0] + 0.75, cut = B.step3[0] + 1.05;
   if (s < cut) {
     let z = zWin, at = panelAt, to = winTo;
     // step 1: the screen is dark as the window opens, then the new advertisement lights row by row

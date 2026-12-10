@@ -3,35 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Move Media · Pointer options (a study, not applied to the site)</title>
+<title>Move Media · Pointer ideas (a study, not applied to the site)</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./src/pointer-options.css">
 </head>
 <body>
 <header class="po-head">
-  <p class="po-kicker">Move Media website, version 6 · a study for Sami</p>
-  <h1>Pointer options</h1>
-  <p class="po-lede">Nothing on this page changes the pointer of the website. Choose an option, then move the mouse over the four areas below: links, the menu rows, the white page, the film and the form.</p>
-  <div class="po-switch" role="group" aria-label="Pointer option">
-    <button type="button" data-opt="a" aria-pressed="true">1 · The usual pointer</button>
-    <button type="button" data-opt="b" aria-pressed="false">2 · Orange point</button>
-    <button type="button" data-opt="c" aria-pressed="false">3 · Point and ring</button>
-    <button type="button" data-opt="d" aria-pressed="false">4 · Lit pixel beside the pointer</button>
-    <button type="button" data-opt="e" aria-pressed="false">5 · Nine pixels</button>
+  <p class="po-kicker">Move Media website, version 6 · a study for Sami (round 4)</p>
+  <h1>Pointer ideas</h1>
+  <p class="po-lede">Nothing here changes the pointer of the website. Choose an idea, move the mouse over the four areas below, then open the real website with it.</p>
+  <div class="po-switch" role="group" aria-label="Pointer idea">
+    <button type="button" data-opt="1" aria-pressed="true">1 · The rooftop screen</button>
+    <button type="button" data-opt="2" aria-pressed="false">2 · The lens</button>
+    <button type="button" data-opt="3" aria-pressed="false">3 · The magnetic frame</button>
+    <button type="button" data-opt="4" aria-pressed="false">4 · The viewfinder</button>
+    <button type="button" data-opt="5" aria-pressed="false">5 · The label</button>
   </div>
   <p class="po-desc" data-desc aria-live="polite"></p>
+  <p class="po-try"><a data-try href="./?pointer=1">Try it on the website</a></p>
 </header>
 
 <main class="po-zones">
-  <section class="po-zone po-white" aria-label="The white page">
+  <section class="po-zone po-white" aria-label="The white page" data-surface="light">
     <p class="po-label">The white page</p>
     <h2>Move Media is a Lebanese advertising company.</h2>
     <p>We place double-sided digital LED screens on the roofs of taxis. Brands book space on the screens, and their advertisements travel through the city all day.</p>
     <p class="po-links"><a href="#contact-demo">Contact</a><a href="#menu-demo">How it works</a><a href="#film-demo">Who it is for</a></p>
   </section>
 
-  <section class="po-zone po-menu" id="menu-demo" aria-label="The menu rows">
+  <section class="po-zone po-menu" id="menu-demo" aria-label="The menu rows" data-surface="dark">
     <p class="po-label">The menu rows</p>
     <ul>
       <li><a href="#menu-demo">About</a></li>
@@ -40,12 +41,12 @@
     </ul>
   </section>
 
-  <section class="po-zone po-film" id="film-demo" aria-label="The film">
+  <section class="po-zone po-film" id="film-demo" aria-label="The film" data-surface="media">
     <video src="./src/video/traffic-720.mp4" muted loop playsinline autoplay preload="metadata" aria-hidden="true"></video>
     <div class="po-film-text"><p class="po-label">The film</p><p class="po-fig"><strong>Up to 300</strong><span>taxis in the launch fleet</span></p></div>
   </section>
 
-  <section class="po-zone po-form" id="contact-demo" aria-label="The form">
+  <section class="po-zone po-form" id="contact-demo" aria-label="The form" data-surface="light">
     <p class="po-label">The form</p>
     <form onsubmit="return false">
       <label>Name<input type="text" autocomplete="off" placeholder="Your name"></label>
@@ -55,8 +56,6 @@
   </section>
 </main>
 
-<div class="po-cursor" aria-hidden="true"><i class="po-dot"></i><i class="po-ring"></i><i class="po-px"></i><i class="po-nine"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></i></div>
-<svg class="po-arrow" aria-hidden="true" viewBox="0 0 16 24" width="16" height="24"><path d="M1 1v19l5-5 3.5 7.5 3-1.4L9 13.7h7z" fill="#000" stroke="#fff" stroke-width="1.2"/></svg>
 <script type="module" src="./src/pointer-options.js"></script>
 </body>
 </html>
