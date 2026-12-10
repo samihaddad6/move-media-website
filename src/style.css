@@ -335,11 +335,9 @@ html:not(.gl) .story-at { display: block; height: 0; }
   .fig strong { font-size: clamp(52px, 16vw, 84px); }
 }
 @media (max-width: 1280px) { .gl .beat .b-copy { bottom: 116px; } }
-/* the lit menu under the mouse (menu-reveal.js): above the rows, never in the way of a click */
+/* the white pages uncovered under the mouse (page-reveal.js): under the header, the cue and the menu, never in the way of a click */
 .page-lit { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
 html:not(.gl) .page-lit { display: none; }
-.menu-lit { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; opacity: 0; transition: opacity .25s ease; }
-.menu.closing .menu-lit { opacity: 0; }
 
 /* ---------- concept B, "The window": the white page with a window the shape of the rooftop screen ---------- */
 .paper { display: none; }

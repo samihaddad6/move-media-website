@@ -61,6 +61,13 @@ async def main():
                 await pg.click(f'#menu a[href="{sel}"]'); await pg.wait_for_timeout(2900)
                 top = await pg.evaluate(TOP, sel); hidden = await pg.evaluate("()=>document.getElementById('menu').hidden")
                 ok(f'menu link "{name}" lands on its section', abs(top) <= 3 and hidden, f'top={top}')
+                if sel != '#contact':
+                    # round 3: it lands where its part is fully in: the paper up, the words risen (and, for About, all lit)
+                    beat = {'#about': 'statement', '#how': 'step1', '#who': 'who'}[sel]
+                    full = await pg.evaluate(f"""(()=>{{const b=window.__mmStory.beats.find(x=>x.name==='{beat}');const lines=[...b.el.querySelectorAll('.ln > span')];
+                      const words=[...b.el.querySelectorAll('.st-words .w')].map(w=>+getComputedStyle(w).opacity);
+                      return {{vis:b.el.style.visibility,k:b.k,words:words.length?Math.min(...words):1,on:document.querySelector('.paper').style.visibility}}}})()""")
+                    ok(f'"{name}" opens with its words in place, not on a blank page', full['vis'] == 'visible' and full['k'] >= 0.99 and full['words'] >= 0.95 and full['on'] == 'visible', str(full))
             ok('Coverage is gone: no section, no link, no anchor', await pg.evaluate("!document.querySelector('#coverage, .coverage, a[href=\"#coverage\"]') && !/Coverage/.test(document.body.innerText)"))
             ok('no full-screen picture is left behind after the jumps', await pg.evaluate("document.querySelectorAll('.settle').length === 0 && document.querySelectorAll('.settling').length === 0"))
 
@@ -136,8 +143,7 @@ async def main():
             await pg.keyboard.press('Shift+Tab')
             ring = await pg.evaluate("()=>getComputedStyle(document.activeElement).outlineStyle")
             ok('focus outline is visible', ring != 'none', ring)
-            lit = await pg.evaluate("(()=>{const c=document.querySelector('.menu-lit');return c?c.getAttribute('aria-hidden'):'none'})()")
-            ok('the menu reveal is decorative and only with a mouse' if not MOB else 'no menu reveal on a phone', (lit == 'true') if not MOB else lit == 'none', lit)
+            ok('the trail under the mouse in the menu is gone (round 3)', await pg.evaluate("!document.querySelector('.menu-lit')"))
             ok('the sky trail of version 5 is gone', await pg.evaluate("!document.querySelector('.sky-trail')"))
             # the header follows what is under it: the white paper, the film in the window, the traffic, the paper again
             th = []
@@ -174,15 +180,13 @@ async def main():
                 ok('the white-page reveal runs with a mouse and its shape sits on the pointer', bool(pr) and pr['dist_px_max'] <= 1 and await pg.evaluate("!!document.querySelector('.page-lit')"), str(pr and {k: pr[k] for k in ('frames', 'dist_px_max', 'work_ms_p95')}))
                 await pg.mouse.move(5, 5); await pg.evaluate('scrollTo(0,0)'); await pg.wait_for_timeout(800)
                 await pg.click('[data-menu-open]'); await pg.wait_for_timeout(1700)
-                a = await pg.evaluate("(()=>{const r=document.querySelectorAll('.menu-links a')[1].getBoundingClientRect();return [r.left,r.top+r.height/2]})()")
-                await pg.mouse.move(W * 0.1, a[1])
-                for i in range(1, 40): await pg.mouse.move(W * (0.1 + 0.7 * i / 40), a[1]); await pg.wait_for_timeout(16)
-                await pg.wait_for_timeout(300)
-                mr = await pg.evaluate("window.__mmBrush && window.__mmBrush.menu ? window.__mmBrush.menu.summary() : null")
-                ok('the menu shape sits on the pointer', bool(mr) and mr['dist_px_max'] <= 1, str(mr and {k: mr[k] for k in ('frames', 'dist_px_max', 'work_ms_p95')}))
+                a = await pg.evaluate("(()=>{const r=document.querySelectorAll('.menu-links a')[1].getBoundingClientRect();return [r.left+r.width*0.3,r.top,r.height]})()")
+                await pg.mouse.move(a[0], a[1] - 30); await pg.mouse.move(a[0], a[1] + 6); await pg.wait_for_timeout(800)
+                band = await pg.evaluate("(()=>{const l=document.querySelectorAll('.menu-links a')[1];const m=l.querySelector('.mq');return {lit:l.classList.contains('lit'),t:getComputedStyle(m).transform}})()")
+                ok('pointing at a menu row lights it with the orange band (as on 4 December)', band['lit'] and band['t'] in ('none', 'matrix(1, 0, 0, 1, 0, 0)'), str(band))
                 await pg.keyboard.press('Escape'); await pg.wait_for_timeout(800)
             else:
-                ok('no white-page reveal and no menu shape on a touch screen', await pg.evaluate("!document.querySelector('.page-lit') && !document.querySelector('.menu-lit')"))
+                ok('no white-page reveal on a touch screen', await pg.evaluate("!document.querySelector('.page-lit')"))
             # round 2: the study of pointer options does not change the pointer of the home page
             hp = await pg.evaluate('''() => { let none = false; for (const sh of document.styleSheets) { try { for (const r of sh.cssRules) if (/cursor:\\s*none/.test(r.cssText)) none = true; } catch (e) {} }
               return { body: getComputedStyle(document.body).cursor, link: getComputedStyle(document.querySelector('#contact a, .bar-nav a')).cursor, po: !!document.querySelector('.po-cursor'), none }; }''')

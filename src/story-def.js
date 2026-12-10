@@ -22,7 +22,10 @@ const BASE = {
     figures: [14.6, 16.35],
     who: [16.7, 18.75],
   },
-  anchors: { about: 0.4, how: 4.7, who: 16.7 },
+  // Round 3: the menu and footer links land where their part is fully in, not where it starts: About when every word of
+  // the statement is lit, How it works when the window is fully open in the page, Who it is for when the paper is up
+  // and the cards stand at their place
+  anchors: { about: 1.9, how: 5.0, who: 17.1 },
   timer: [6.7, 8.25],
   who: null,
   // the names of the parts, printed at the foot of the paper

@@ -1,8 +1,8 @@
 // Round 2 (10 December 2026): on the white pages of the story (the statement, "The screen, in detail.", "Two faces",
 // "Who it is for"), the mouse uncovers another surface under the paper, with the same shape as the menu (brush.js):
 // exactly on the pointer, a short trail behind it that closes by itself.
-// Three options, to try on the v6 link with ?reveal=a, ?reveal=b or ?reveal=c (?reveal=off turns it off); c is the
-// default, the recommendation:
+// Three options, to try on the v6 link with ?reveal=a, ?reveal=b or ?reveal=c (?reveal=off turns it off); a is the
+// default since round 3 (Sami's choice), and it also runs on the first two steps of How it works, around the window:
 //   a. "Screen on": under the paper lies the dark face of the screen with its unlit pixels; the words in the shape
 //      are drawn again in white, the orange words stay orange.
 //   b. "Sunset": under the paper lies Sunset Orange, like the lit rows of the menu; the words are drawn again in ink.
@@ -22,11 +22,13 @@ const OPTIONS = {
   b: { bg: '#FF5A1F', dot: 'rgba(11, 11, 12, 0.10)', dotR: 1.35, text: 'ink' },
   c: { bg: null, dot: '#FF5A1F', dotR: 2.4, text: 'keep' },
 };
-export const REVEAL_DEFAULT = 'c';   // the recommendation (see the handout): the screen switching on under the pointer
-const BEATS = ['statement', 'detail', 'faces', 'who'];
+export const REVEAL_DEFAULT = 'a';   // round 3: Sami chose "Screen on" (10 December 2026)
+const BEATS = ['statement', 'detail', 'step1', 'step2', 'faces', 'who'];
 const TEXT = {
   statement: '.st-words .w, .b-text',
   detail: '.b-title .ln > span, .gal figcaption',
+  step1: '.b-label, .step-n, .b-title .ln > span, .b-text',
+  step2: '.step-n, .b-title .ln > span, .b-text',
   faces: '.b-title .ln > span, .b-text',
   who: '.b-title .ln > span, .who-name, .who-line',
 };
@@ -100,7 +102,10 @@ export function startPageReveal(story) {
   // them out of the lit dots so no dot ever falls on a letter (c)
   const words = (beats, D) => {
     const els = [...frameEls];
-    for (const b of beats) els.push(...b.el.querySelectorAll(TEXT[b.name]));
+    for (const b of beats) {
+      els.push(...b.el.querySelectorAll(TEXT[b.name]));
+      if (b.name === 'step2' && timer && timer.classList.contains('on')) els.push(...timer.querySelectorAll('.how-sec, .how-unit'));
+    }
     for (const el of els) {
       const r = el.getBoundingClientRect();
       if (!r.width || !hit(r, D)) continue;
@@ -124,6 +129,26 @@ export function startPageReveal(story) {
       }
       ctx.restore();
     }
+  };
+
+  // the 10-second timer of step 2: its ring and its seconds drawn again in the option's colours, kept running while
+  // the shape lies over it
+  const timer = document.querySelector('.how-timer'), ring = timer?.querySelector('.t');
+  let overTimer = false;
+  const drawTimer = (D) => {
+    overTimer = false;
+    if (!timer || !timer.classList.contains('on') || opt.text === 'keep') return;
+    const r = timer.getBoundingClientRect(); if (!r.width || !hit(r, D)) return;
+    overTimer = true;
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2, rad = (r.width / 2) * (30 / 32), lw = 1.5 * (r.width / 64);
+    const o = opacity(timer), light = opt.text === 'light';
+    ctx.save(); ctx.globalAlpha = o; ctx.lineWidth = lw;
+    ctx.strokeStyle = light ? 'rgba(244, 244, 243, 0.22)' : 'rgba(11, 11, 12, 0.3)';
+    ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.stroke();
+    const f = 1 - (parseFloat(ring.style.strokeDashoffset) || 0);
+    ctx.strokeStyle = light ? '#F4F4F3' : '#0B0B0C';
+    ctx.beginPath(); ctx.arc(cx, cy, rad, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); ctx.stroke();
+    ctx.restore();
   };
 
   const frame = (ts) => {
@@ -152,6 +177,7 @@ export function startPageReveal(story) {
         ctx.fillRect(D.x * dpr, (D.y - dy) * dpr, D.w * dpr, D.h * dpr); ctx.restore();
         // 2. the words, drawn again (or kept clear of the dots)
         words(beats, D);
+        if (beats.some((b) => b.name === 'step2')) drawTimer(D); else overTimer = false;
         ctx.restore();
         // 3. the shape: soft, round, exactly on the pointer
         ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -179,7 +205,7 @@ export function startPageReveal(story) {
     }
     stats.add({ iv, work: performance.now() - t0, ...brush.sample(performance.now() / 1000) });
     // keep drawing only while something moves: the pointer, the trail, the shape opening or closing, the page
-    const moving = brush.pts.length > 0 || Math.abs(brush.r - (brush.on ? brush.R : 0)) > 0.5 || t0 - scrolledAt < 160 || story.beats.some((b) => b.k > 0 && b.k < 1);
+    const moving = overTimer || brush.pts.length > 0 || Math.abs(brush.r - (brush.on ? brush.R : 0)) > 0.5 || t0 - scrolledAt < 160 || story.beats.some((b) => b.k > 0 && b.k < 1);
     if (moving && (box || active)) kick(); else lastT = 0;
   };
   const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };

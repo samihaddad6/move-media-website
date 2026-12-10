@@ -26,7 +26,8 @@ export function paperAt(def, s) {
   const w2 = { open: [B.figures[0] - 0.45, B.figures[0] - 0.22], grow: [B.figures[0] - 0.22, B.figures[0] + 0.05] };
   let on, win = null;
   if (s < B.step3[0] + 0.1) {
-    on = inout(seg(s, -0.15, 0.4));
+    // round 3: from the city at night to the white page, a circle closes in on the city (see the iris in extraB)
+    on = inout(seg(s, -0.4, 0.45));
     if (s > w1.open[0]) win = { open: inout(seg(s, ...w1.open)), big: inout(seg(s, ...w1.grow)) };
   } else if (s < B.figures[0] + 0.1) {
     on = inout(seg(s, B.faces[0] - 0.3, B.faces[0] + 0.2));
@@ -53,7 +54,7 @@ export function extraB(root, def) {
   // worked out from the length of the part so that every caption stays fully in view for as long as possible (about
   // two seconds at 0.75 screens a second), the photographs fade in with the title and never touch each other, the
   // title or the running foot.
-  let lay = null;
+  let lay = null, galOn = false;
   const layout = (W, H, S, phone) => {
     const GH = galBox.clientHeight;
     const tr = galTitle.getBoundingClientRect(), side = galBox.offsetTop < 24;   // on a laptop the photographs pass beside the title
@@ -86,7 +87,15 @@ export function extraB(root, def) {
     // 1. the paper, and its window
     const P = paperAt(def, s);
     paper.style.visibility = P.on > 0.001 ? 'visible' : 'hidden';
-    paper.style.clipPath = `inset(${((1 - P.on) * 100).toFixed(2)}% 0 0 0)`;
+    const iris = s < B.statement[0] + 0.3, R0 = Math.hypot(W / 2, H) + 2, ir = R0 * (1 - P.on);
+    if (iris) {
+      // Round 3 (10 December 2026, at Sami's request): the first page closes in an arc on the top of the screen. The
+      // white page rises from below with a round edge; the city at night is left in a half circle hanging from the
+      // top edge, the width of the screen across, which closes up into the top as the visitor scrolls, until only the
+      // white page is left. It follows the scroll both ways.
+      const r = ir, cx = W / 2, cy = 0;
+      paper.style.clipPath = r < 0.5 ? 'none' : `path(evenodd, "M0 0H${W}V${H}H0Z M${(cx - r).toFixed(1)} ${cy.toFixed(1)}a${r.toFixed(1)} ${r.toFixed(1)} 0 1 0 ${(2 * r).toFixed(1)} 0a${r.toFixed(1)} ${r.toFixed(1)} 0 1 0 ${(-2 * r).toFixed(1)} 0Z")`;
+    } else paper.style.clipPath = `inset(${((1 - P.on) * 100).toFixed(2)}% 0 0 0)`;
     const r = screenWindow();
     if (P.win) {
       const o = P.win.open, big = P.win.big;
@@ -108,9 +117,12 @@ export function extraB(root, def) {
     let name = def.parts[0][1]; for (const [k, n] of def.parts) if (s >= k) name = n;
     if (name !== lastPart) { lastPart = name; part.textContent = name; }
     // the header and the scroll cue take the colour of what is under them
-    if (s > 0 && s < def.len) {
-      const light = P.on > 0.5 && !(P.win && P.win.big > 0.5);
-      bar.classList.toggle('is-light', light); cue?.classList.toggle('on-light', light);
+    if (s > -0.45 && s < def.len) {
+      // while the arc closes, the cue turns dark as soon as the white passes it at the bottom, the header once the
+      // white reaches its corners
+      const light = iris ? ir < Math.hypot(W / 2 - 70, 36) : P.on > 0.5 && !(P.win && P.win.big > 0.5);
+      const cueLight = iris ? ir < H - 80 : light;
+      bar.classList.toggle('is-light', light); cue?.classList.toggle('on-light', cueLight);
     }
     // 2. the statement lights word by word as the visitor scrolls through it
     const p = seg(s, B.statement[0] + 0.15, B.statement[1] - 0.5), n = words.length;
@@ -126,6 +138,10 @@ export function extraB(root, def) {
         it.g.style.visibility = vis ? 'visible' : 'hidden';
         if (vis) it.g.style.transform = `translate3d(${it.x.toFixed(1)}px, ${top.toFixed(1)}px, 0)`;
       }
+      galOn = true;
+    } else if (galOn) {
+      // outside the part (also after a jump past it), no photograph is left showing
+      galOn = false; gal.forEach((g) => { g.style.visibility = 'hidden'; });
     }
     // 4. the two faces slide in from either side and meet in the middle
     const m = inout(seg(s, B.faces[0] - 0.05, B.faces[0] + 0.7));
