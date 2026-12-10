@@ -80,9 +80,10 @@
 
 <section class="contact light" id="contact" data-theme="light">
   <!-- Contact (10 December 2026): the window of the story, the shape of the rooftop screen, with the real screen of
-       the taxi behind it; the visitor's company name lights up on it as they type (src/contact.js). Two nested
-       layers cut the page: .cx-a around the window, .cx-b in the arc at the top on the way out. -->
+       the taxi behind it; the visitor's company name lights up on it as they type (src/contact.js). .cx-a is cut
+       around the window; .cx-b is the white page with its matrix of dots. -->
   <div class="cx-a"><div class="cx-b">
+    <div class="cx-dots" aria-hidden="true"></div>
     <div class="wrap cx-head">
       <p class="label">Contact</p>
       <h2 class="display">Tell us about your campaign.</h2>
@@ -102,7 +103,6 @@
         <p class="status" role="status" aria-live="polite"></p>
       </form>
     </div>
-    <div class="cx-out" aria-hidden="true"></div>
   </div></div>
 </section>
 </main>

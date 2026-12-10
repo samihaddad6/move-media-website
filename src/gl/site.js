@@ -286,42 +286,25 @@ export function run(film, { story } = {}) {
     if (!film.taxiReady) { Object.assign(city.cam, cityCam, { dolly: 0.13, zoom: 1.1 }); return R; }
     const S = story ? story.S : vh, len = story ? story.def.len : 0;
     const s = (y - S0) / S;
-    // 3. Contact: the screen of the taxi through the window, then, on the way out, the page opens in the arc at the
-    //    top while the camera pulls back to the roof; just before the footer the lens closes on the screen and lets
-    //    it go soft (the match cut of How it works)
+    // 3. Contact: the screen of the taxi through the window, which moves with the page
     const F0 = geo.foot.top - vh, C = contact;
-    if (y < F0 && C && C.on) {
-      const roof = film.shots.roof;
+    const atScreen = () => {
+      const roof = film.shots.roof, fr = frameScreen(C.win);
       roof.screen.power = 1; roof.screen.wipe = C.wipe;
       film.say = C.say;
-      // where the window is (it holds the top of the screen); before it appears, where it will be
-      const win = C.win || { x: (innerWidth - Math.min(innerWidth * 0.86, 1280)) / 2, y: 90, w: Math.min(innerWidth * 0.86, 1280), h: Math.min(innerWidth * 0.86, 1280) / 5.65 };
-      const fr = frameScreen(win);
-      let z = fr.z * (1 + 0.03 * C.arc), at = fr.at, to = fr.to;
-      // the roof of the taxi, framed so the picture never runs out below it
-      const e = inout(C.arc), zRoof = portrait ? 1.7 : 2.15, roofAt = [0.5, portrait ? 0.5 : 0.52];
-      if (C.arc > 0) {
-        z = Math.exp(lerp(Math.log(z), Math.log(zRoof), e));
-        at = [lerp(at[0], film.faceAt[0], e), lerp(at[1], film.faceAt[1], e)];
-        to = [lerp(to[0], roofAt[0], e), lerp(to[1], roofAt[1], e)];
-      }
-      Object.assign(roof.cam, { at, to, toK: 1, pivot: 0, x: 0, y: 0, dolly: 0.06, zoom: z, focus: 0.44, aperture: 0, maxR: 30 });
-      const close = seg(y, F0 - vh * 0.32, F0);
-      if (close > 0) {
-        const k = inout(close);
-        Object.assign(roof.cam, { at: film.faceAt, to: [0.5, lerp(roofAt[1], 0.5, k)], zoom: lerp(zRoof, portrait ? 4 : 5.5, k), aperture: lerp(0, 60, k), maxR: 44, focus: lerp(0.44, 0, smooth(seg(close, 0.4, 1))) });
-      }
-      film.scrim = 0.3 * e;
-      return { a: roof, mix: 0, mode: 0 };
-    }
+      Object.assign(roof.cam, { at: fr.at, to: fr.to, toK: 1, pivot: 0, x: 0, y: 0, dolly: 0.06, zoom: fr.z, focus: 0.44, aperture: 0, maxR: 30 });
+      return roof;
+    };
+    if (y < F0 && C && C.on) { film.scrim = 0; return { a: atScreen(), mix: 0, mode: 0 }; }
     // 2. the story: the concept's own film
     if (s < len + 0.02) return director(ctx, s, t, R);
     if (y < F0) return { ...R, on: false };
-    // 4. the bookend: the opening picture returns, first soft (the match cut), then sharp, the camera at rest
-    const f = seg(y, F0, geo.foot.top + geo.foot.h - vh), back = seg(y, F0, F0 + vh * 0.45);
-    Object.assign(city.cam, cityCam, { dolly: 0.1 * (1 - inout(f)), zoom: 1.0 + 0.1 * (1 - inout(f)),
-      focus: lerp(0.9, 0.05, smooth(seg(back, 0, 0.7))), aperture: lerp(60, 0, smooth(seg(back, 0.25, 1))), maxR: back < 1 ? 44 : 0 });
+    // 4. the bookend: the opening picture returns, sharp, the camera at rest; while the window of Contact is still on
+    //    screen, the screen of the taxi is drawn inside it (render(): inset)
+    const f = seg(y, F0, geo.foot.top + geo.foot.h - vh);
+    Object.assign(city.cam, cityCam, { dolly: 0.1 * (1 - inout(f)), zoom: 1.0 + 0.1 * (1 - inout(f)), aperture: 0 });
     film.scrim = 0.78;
+    if (C && C.on && C.win) return { ...R, inset: { shot: atScreen(), rect: C.win } };
     return R;
   }
 
@@ -369,6 +352,15 @@ export function run(film, { story } = {}) {
     r.a.render(A_, t);
     if (B_) r.b.render(B_, t);
     composite(stage, A_, B_, { mix: r.mix, mode: r.mode, fade: r.fade ?? 1, scrimB: film.scrim ?? 0.3, scrimT: 0.4, scrimH: film.scrimH || 0, scrimL: film.scrimL || 0, knock: film.knock });
+    // a second shot drawn only inside a rectangle of the page (the window of Contact while the footer comes in)
+    if (r.inset) {
+      const C_ = stage.fbo('C', stage.W, stage.H), q = r.inset.rect, gl = stage.gl, k = stage.W / innerWidth;
+      r.inset.shot.render(C_, t);
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(Math.floor(q.x * k), Math.floor((innerHeight - q.y - q.h) * k), Math.ceil(q.w * k), Math.ceil(q.h * k));
+      composite(stage, C_, null, { mix: 0, mode: 0, fade: 1, scrimB: 0, scrimT: 0.4, knock: null });
+      gl.disable(gl.SCISSOR_TEST);
+    }
   }
   if (capture) {
     window.__frame = async (y, t) => {

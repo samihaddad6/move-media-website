@@ -1,6 +1,6 @@
 """Contact (10 December 2026): a frame-exact recording of "Tell us about your campaign." on the simulated clock of
-record.py: the page arrives, the visitor types a company name and it lights up on the screen of the taxi, then the
-page opens in the arc and the footer's city comes back into focus.
+record.py: the page arrives, the mouse passes over the heading (the "Screen on" reveal, on a laptop), the visitor
+types a company name and it lights up on the screen of the taxi, then the page scrolls on into the footer.
 usage: python3 tools/v6/record_contact.py <dist folder> <desktop|phone> <out.mp4>"""
 import asyncio, subprocess, time, sys, os, random, shutil, tempfile
 from playwright.async_api import async_playwright
@@ -24,13 +24,22 @@ async def main():
                 await pg.evaluate('window.__advance(50)'); await pg.wait_for_timeout(10)
             g = await pg.evaluate("(()=>{const s=document.querySelector('#contact').getBoundingClientRect(),g=document.querySelector('.contact-grid').getBoundingClientRect(),f=document.querySelector('.foot').getBoundingClientRect();return {c:s.top+scrollY,g:g.top+scrollY,f:f.bottom+scrollY}})()")
             y0, y1, y2 = g['c'] - 0.25 * H, g['g'] - 0.42 * H, g['f'] - H
-            plan = []   # (y, action)
+            yh = g['c'] + (0.02 * H if KIND == 'desktop' else 0)
+            plan = []   # (y, action, mouse)
             ease = lambda u: u * u * (3 - 2 * u)
             def move(a, z):
                 n = max(1, int((z - a) / (PACE * H) * FPS))
                 for i in range(n): plan.append((a + (z - a) * ease((i + 1) / n), None))
             for _ in range(int(0.8 * FPS)): plan.append((y0, None))
-            move(y0, y1)
+            move(y0, yh)
+            if KIND == 'desktop':
+                # the mouse crosses the heading slowly, then the lead: the page turns into the dark face of the screen
+                n = int(2.4 * FPS)
+                for i in range(n):
+                    u = i / (n - 1)
+                    plan.append((yh, ('mouse', 50 + 1000 * u, 0.19 * H + 0.045 * H * __import__('math').sin(u * 6.3))))
+                for _ in range(int(0.5 * FPS)): plan.append((yh, None))
+            move(yh, y1)
             plan.append((y1, 'focus'))
             for _ in range(int(0.5 * FPS)): plan.append((y1, None))
             for ch in NAME:
@@ -43,6 +52,7 @@ async def main():
             for i, (y, act) in enumerate(plan):
                 if act == 'focus': await pg.focus('#f-company')
                 elif act == 'blur': await pg.evaluate('document.activeElement.blur()')
+                elif isinstance(act, tuple): await pg.mouse.move(act[1], act[2])
                 elif act: await pg.keyboard.type(act)
                 await pg.evaluate(f'window.scrollTo(0, {round(y)})')
                 await pg.evaluate(f'window.__advance({1000 / FPS})')
