@@ -46,6 +46,8 @@ const MEDIA = {
   'symbol-orange.svg': new URL('../media4/symbol-orange.svg', import.meta.url).href,
 };
 const url = (f) => MEDIA[f] || M(f);
+// Contact: each message of the screen's loop holds 6 s there (10 s in How it works, where the timer counts them)
+const LOOP_CONTACT = 6;
 // the footage: the traffic of Beirut by day, behind the figures
 const CLIPS = { b: ['traffic'] };
 const CLIP_FILE = { traffic: 'traffic-day' };
@@ -291,7 +293,7 @@ export function run(film, { story } = {}) {
     const atScreen = () => {
       const roof = film.shots.roof, fr = frameScreen(C.win);
       roof.screen.power = 1; roof.screen.wipe = C.wipe;
-      film.say = C.say;
+      film.say = C.say; film.sayColour = C.colour;
       Object.assign(roof.cam, { at: fr.at, to: fr.to, toK: 1, pivot: 0, x: 0, y: 0, dolly: 0.06, zoom: fr.z, focus: 0.44, aperture: 0, maxR: 30 });
       return roof;
     };
@@ -344,8 +346,9 @@ export function run(film, { story } = {}) {
     if (r.on === false) return;
     stage.resize();
     if (film.taxiReady) {
-      const m = loopAt(t);
-      if (film.forceSymbol) film.content.set(2, 0); else if (film.say) film.content.say(film.say); else film.content.set(m.index, m.k);
+      // in Contact the screen's loop turns a little faster, so a visitor who stops there sees it change (Sami, 11 December)
+      const m = loopAt(t, contact && contact.on ? LOOP_CONTACT : 10);
+      if (film.forceSymbol) film.content.set(2, 0); else if (film.say) film.content.say(film.say, film.sayColour); else film.content.set(m.index, m.k);
     }
     const tgt = (name, sh) => (softness(sh) > 12 ? stage.fbo(name + 'h', Math.ceil(stage.W / 2), Math.ceil(stage.H / 2)) : stage.fbo(name, stage.W, stage.H));
     const A_ = tgt('A', r.a), B_ = r.b && r.mix > 0 ? tgt('B', r.b) : null;
@@ -387,7 +390,7 @@ export function run(film, { story } = {}) {
     const busy = story ? story.update(y, t) : false;
     const cx = contact && film.taxiReady ? contact.update() : '';
     if (busy) film.busyUntil = t + 0.1;
-    const clock = film.taxiReady ? loopAt(t) : { index: 0, k: 0 };
+    const clock = film.taxiReady ? loopAt(t, contact && contact.on ? LOOP_CONTACT : 10) : { index: 0, k: 0 };
     let vid = '';
     for (const v of Object.values(film.clips)) if (!v.paused) vid += Math.floor(v.currentTime * 30) + ',';
     const key = `${y}|${t < Math.max(16.5, film.animUntil || 0, film.busyUntil || 0) ? Math.round(t * 60) : 'r'}|${clock.index}|${Math.round(clock.k * 8)}|${vid}|${film.ready}|${film.taxiReady}|${film.sharpened}|${film.wordsV || 0}|${story ? story.whoRow : ''}|${cx}|${innerWidth}x${innerHeight}`;

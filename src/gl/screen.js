@@ -54,12 +54,13 @@ export async function makeContent(stage, { logoUrl, symbolUrl }) {
   // large as fits, on two lines when one would be too small. Nothing else is added to their words.
   const own = document.createElement('canvas'); own.width = RES[0]; own.height = RES[1];
   const og = own.getContext('2d', { willReadFrequently: true });
-  content.say = (s) => {
+  // Sami, 11 December: the brand name typed lights up in Move Media's orange (colour), the thanks in white
+  content.say = (s, colour = '#FFFFFF') => {
     s = (s || '').replace(/\s+/g, ' ').trim();
-    if (content.index === 'own:' + s) return false;
-    content.index = 'own:' + s; content.k = 0;
+    if (content.index === 'own:' + colour + s) return false;
+    content.index = 'own:' + colour + s; content.k = 0;
     og.fillStyle = '#000'; og.fillRect(0, 0, RES[0], RES[1]);
-    og.fillStyle = '#FFFFFF'; og.textAlign = 'center'; og.textBaseline = 'middle';
+    og.fillStyle = colour; og.textAlign = 'center'; og.textBaseline = 'middle';
     const fit = (lines, max) => {
       let size = max;
       og.font = `700 ${size}px "Inter Display"`;
@@ -80,9 +81,9 @@ export async function makeContent(stage, { logoUrl, symbolUrl }) {
     lines.forEach((l, i) => og.fillText(l, RES[0] / 2, RES[1] / 2 + (i - (lines.length - 1) / 2) * lh + size * 0.04));
     x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.drawImage(own, PAD, PAD);
     stage.update(tex, cv);
-    const d = og.getImageData(0, 0, RES[0], RES[1]).data; let r = 0;
-    for (let i = 0; i < d.length; i += 16) r += (d[i] / 255) ** 2.2;
-    const a = r / (d.length / 16); content.avg = [a, a, a];
+    const d = og.getImageData(0, 0, RES[0], RES[1]).data; const v = [0, 0, 0];
+    for (let i = 0; i < d.length; i += 16) for (let c = 0; c < 3; c++) v[c] += (d[i + c] / 255) ** 2.2;
+    content.avg = v.map((x) => x / (d.length / 16));
     return true;
   };
   return content;

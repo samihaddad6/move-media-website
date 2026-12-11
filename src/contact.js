@@ -13,7 +13,7 @@ export function startContact() {
   const scr = sec?.querySelector('[data-cx-screen]'), grid = sec?.querySelector('.contact-grid'), form = sec?.querySelector('[data-form]');
   if (!sec || !A || !scr || !grid || !form) return null;
   const fName = form.querySelector('#f-name'), fCo = form.querySelector('#f-company');
-  const state = { on: false, win: null, wipe: 2, say: '', v: 0 };
+  const state = { on: false, win: null, wipe: 2, say: '', colour: '#FF5A1F', v: 0 };
   let wipeFrom = -1, lastClipA = '', thanksUntil = 0;
 
   // what the screen should show: the company, else the visitor's name, else the screen's own loop
@@ -26,15 +26,16 @@ export function startContact() {
     const w = wanted();
     // from the loop to their words, or back: the screen goes dark and the new words light row by row
     if (!!w !== !!state.say) relight();
-    state.say = w; state.v++;
+    // what they type lights up in Move Media's orange (Sami, 11 December)
+    state.say = w; state.colour = '#FF5A1F'; state.v++;
   };
   fName.addEventListener('input', onType); fCo.addEventListener('input', onType);
   // after "Open in email app" (main.js tells us the form was valid), the screen thanks them by their first name
   form.addEventListener('mm:sent', () => {
     const first = fName.value.trim().split(/\s+/)[0] || '';
-    state.say = first ? `Thank you, ${first}.` : 'Thank you.';
+    state.say = first ? `Thank you, ${first}.` : 'Thank you.'; state.colour = '#FFFFFF';
     thanksUntil = performance.now() + 5000; relight(); state.v++;
-    setTimeout(() => { thanksUntil = 0; const w = wanted(); if (w !== state.say) { state.say = w; relight(); } state.v++; }, 5000);
+    setTimeout(() => { thanksUntil = 0; const w = wanted(); if (w !== state.say) { state.say = w; state.colour = '#FF5A1F'; relight(); } state.v++; }, 5000);
   });
   // the browser may fill the fields in by itself (autofill, back button)
   setTimeout(onType, 600);

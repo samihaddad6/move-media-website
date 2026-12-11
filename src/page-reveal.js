@@ -133,17 +133,23 @@ export function startPageReveal(story) {
       const { clips, words: ws } = info(el);
       ctx.save();
       for (const p of clips) { const k = p.getBoundingClientRect(); ctx.beginPath(); ctx.rect(k.left, k.top, k.width, k.height); ctx.clip(); }
-      ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      // Contact (Sami, 11 December): every word under the shape turns white and bold, the small grey ones too
+      const cx = beats === 'contact' && opt.text === 'light';
+      ctx.font = `${cs.fontStyle} ${cx ? 700 : cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
       if ('letterSpacing' in ctx) ctx.letterSpacing = cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing;
       ctx.textBaseline = 'alphabetic';
-      ctx.globalAlpha = o; ctx.fillStyle = colour(cs);
+      ctx.globalAlpha = o; ctx.fillStyle = cx && !/^#FF5A1F|255, 90, 31/i.test(cs.color) ? '#F4F4F3' : colour(cs);
       const asc = ctx.measureText('Hg').fontBoundingBoxAscent;
       for (const w of ws) {
         range.setStart(w.n, w.a); range.setEnd(w.n, w.b);
         const k = range.getBoundingClientRect();
         if (!hit(k, D)) continue;
         if (opt.text === 'keep') { ctx.globalCompositeOperation = 'destination-out'; ctx.globalAlpha = 1; ctx.fillRect(k.left - 2, k.top, k.width + 4, k.height); ctx.globalCompositeOperation = 'source-over'; }
-        else ctx.fillText(w.t, k.left, k.top + asc);
+        else if (cx) {
+          // the bold word is set to the width of the regular one, so nothing moves and no word runs into the next
+          const bw = ctx.measureText(w.t).width, f = bw > 0 ? Math.min(1, k.width / bw) : 1;
+          ctx.save(); ctx.translate(k.left, k.top + asc); ctx.scale(f, 1); ctx.fillText(w.t, 0, 0); ctx.restore();
+        } else ctx.fillText(w.t, k.left, k.top + asc);
       }
       ctx.restore();
     }
@@ -161,15 +167,19 @@ export function startPageReveal(story) {
       ctx.fillRect(r.left, r.bottom - 1, r.width, 1);
       if (!el.value) continue;
       ctx.save(); ctx.beginPath(); ctx.rect(r.left, r.top, r.width, r.height); ctx.clip();
-      ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      ctx.font = `${cs.fontStyle} ${light ? 700 : cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
       if ('letterSpacing' in ctx) ctx.letterSpacing = cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing;
       ctx.fillStyle = light ? '#F4F4F3' : '#0B0B0C'; ctx.textBaseline = 'alphabetic';
+      // bold, but at the width of the regular text, so it stays exactly over the letters typed
+      const reg = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`, bold = ctx.font;
+      const fitW = (t) => { ctx.font = reg; const a = ctx.measureText(t).width; ctx.font = bold; const b = ctx.measureText(t).width; return b > 0 ? Math.min(1, a / b) : 1; };
+      const put = (t, x, y) => { const f = fitW(t); ctx.save(); ctx.translate(x, y); ctx.scale(f, 1); ctx.fillText(t, 0, 0); ctx.restore(); };
       const fs = parseFloat(cs.fontSize), lh = parseFloat(cs.lineHeight) || fs * 1.5, pt = parseFloat(cs.paddingTop), x0 = r.left + parseFloat(cs.paddingLeft), maxW = r.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
       const m = ctx.measureText('Hg'), asc = m.fontBoundingBoxAscent, desc = m.fontBoundingBoxDescent;
       if (el.tagName === 'INPUT') {
         // a single line, centred in the box between its paddings, as the browser sets it
         const inner = r.height - pt - parseFloat(cs.paddingBottom);
-        ctx.fillText(el.value, x0 - el.scrollLeft, r.top + pt + (inner - (asc + desc)) / 2 + asc); ctx.restore(); continue;
+        put(el.value, x0 - el.scrollLeft, r.top + pt + (inner - (asc + desc)) / 2 + asc); ctx.restore(); continue;
       }
       // a textarea: its lines wrapped as the browser wraps them, by words
       let y = r.top + pt + (lh - asc - desc) / 2 + asc - el.scrollTop;
@@ -177,9 +187,10 @@ export function startPageReveal(story) {
         let line = '';
         for (const w of para.split(' ')) {
           const t = line ? line + ' ' + w : w;
-          if (ctx.measureText(t).width > maxW && line) { ctx.fillText(line, x0, y); y += lh; line = w; } else line = t;
+          ctx.font = reg; const tw = ctx.measureText(t).width; ctx.font = bold;
+          if (tw > maxW && line) { put(line, x0, y); y += lh; line = w; } else line = t;
         }
-        ctx.fillText(line, x0, y); y += lh;
+        put(line, x0, y); y += lh;
       }
       ctx.restore();
     }
