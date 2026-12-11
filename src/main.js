@@ -325,9 +325,11 @@ const status = form.querySelector('.status');
 function check() {
   let ok = true, first = null;
   const rules = [
+    // Sami, 11 December: the company name comes first and is required (it is what lights up on the screen),
+    // then the visitor's name and email; only "About your campaign" is optional
+    ['f-company', 'e-company', (v) => v.trim().length > 0, 'Please enter your company name.'],
     ['f-name', 'e-name', (v) => v.trim().length > 1, 'Please enter your name.'],
     ['f-email', 'e-email', (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()), 'Please enter a valid email address.'],
-    ['f-msg', 'e-msg', (v) => v.trim().length > 9, 'Please tell us a little about your campaign.'],
   ];
   for (const [id, eid, test, msg] of rules) {
     const el = document.getElementById(id), err = document.getElementById(eid);
@@ -342,7 +344,8 @@ function check() {
 }
 function body() {
   const f = new FormData(form);
-  return `Name: ${f.get('name')}\nCompany: ${f.get('company') || '-'}\nEmail: ${f.get('email')}\n\n${f.get('message')}`;
+  const msg = String(f.get('message') || '').trim();
+  return `Company: ${f.get('company')}\nName: ${f.get('name')}\nEmail: ${f.get('email')}` + (msg ? `\n\n${msg}` : '');
 }
 form.addEventListener('submit', (e) => {
   e.preventDefault();

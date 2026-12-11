@@ -2,7 +2,7 @@
 // The window of the story, the exact shape of the rooftop screen, sits under the heading and moves with the page
 // (Sami, 10 December: it must not hold the top of the screen), and the film frames the real screen of the taxi in it
 // (gl/site.js). The screen plays its own loop
-// until the visitor types their company's name (or their own name while Company is empty): then it goes dark and
+// until the visitor types their company's name (the first field, required since 11 December): then it goes dark and
 // their words light up row by row, like a new advertisement arriving, and follow every key after that. The page has
 // the matrix of dots of the white pages, and the "Screen on" reveal under the mouse (page-reveal.js). The way out into
 // the footer is as before (the arc and the pull-back to the taxi were tried and removed at Sami's request).
@@ -16,10 +16,10 @@ export function startContact() {
   const state = { on: false, win: null, wipe: 2, say: '', colour: '#FF5A1F', v: 0 };
   let wipeFrom = -1, lastClipA = '', thanksUntil = 0;
 
-  // what the screen should show: the company, else the visitor's name, else the screen's own loop
+  // what the screen should show: the company's name, else the screen's own loop (Sami, 11 December: only the company)
   const wanted = () => {
     if (performance.now() < thanksUntil) return state.say;
-    return (fCo.value.trim() || fName.value.trim()).slice(0, 48);
+    return fCo.value.trim().slice(0, 48);
   };
   const relight = () => { wipeFrom = performance.now(); };
   const onType = () => {
@@ -29,7 +29,7 @@ export function startContact() {
     // what they type lights up in Move Media's orange (Sami, 11 December)
     state.say = w; state.colour = '#FF5A1F'; state.v++;
   };
-  fName.addEventListener('input', onType); fCo.addEventListener('input', onType);
+  fCo.addEventListener('input', onType);
   // after "Open in email app" (main.js tells us the form was valid), the screen thanks them by their first name
   form.addEventListener('mm:sent', () => {
     const first = fName.value.trim().split(/\s+/)[0] || '';
