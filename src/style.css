@@ -133,22 +133,35 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .vid, .vid picture, .vid video { position: absolute; inset: 0; }
 .vid video { opacity: 0; transition: opacity .8s var(--ease); }
 .vid video.ready { opacity: 1; }
-.contact-fig img { aspect-ratio: 4 / 5; object-fit: cover; }
 
 /* ---------- contact ---------- */
-.contact { position: relative; z-index: 2; padding: clamp(120px, 18vh, 200px) 0 clamp(100px, 14vh, 160px); }
-.contact-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(40px, 6vw, 110px); align-items: start; }
-.lead { margin-top: 22px; color: var(--mute-l); font-size: 19px; }
-.form { margin-top: clamp(36px, 6vh, 56px); display: grid; gap: 22px; max-width: 34em; }
-.field { display: grid; gap: 8px; }
+/* 10 December 2026: the window of the story, the shape of the rooftop screen, sits under the heading and moves with
+   the page; with the film, the real screen of the taxi shows through it and lights up with the
+   company's name as it is typed (src/contact.js). Without the film it shows the photograph of the taxi. */
+.contact { position: relative; z-index: 2; padding: 0; }
+.cx-b { position: relative; overflow: hidden; background: var(--white); padding: clamp(120px, 18vh, 200px) 0 clamp(100px, 14vh, 160px); }
+.cx-head .display { font-size: clamp(48px, 7.4vw, 128px); max-width: 11em; }
+/* the matrix of unlit dots of the white pages (it moves at a third of the scroll with the film, contact.js) */
+.cx-dots { position: absolute; left: 0; right: 0; top: -14px; bottom: 0; z-index: 0; pointer-events: none; background-image: radial-gradient(circle at 7px 7px, rgba(11, 11, 12, 0.085) 1.35px, rgba(11, 11, 12, 0) 1.9px); background-size: 14px 14px; will-change: transform; }
+.cx-head, .cx-win, .contact-grid { position: relative; z-index: 1; }
+.cx-win { margin: clamp(44px, 6.5vh, 72px) 0 clamp(48px, 7vh, 80px); }
+.cx-win-in { padding: 0; max-width: none; }
+.cx-screen { position: relative; width: min(86vw, 1280px); margin: 0 auto; aspect-ratio: 2.4 / 1; overflow: hidden; border-radius: 4px; background: var(--ink); }
+.cx-screen picture, .cx-screen img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 21%; }
+.cx-hint { display: none; }
+.contact-grid { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); gap: clamp(40px, 6vw, 110px); align-items: start; }
+.lead { color: var(--mute-l); font-size: 19px; max-width: 24em; }
+.form { display: grid; gap: 18px; }
+.field { display: grid; gap: 6px; }
 .field label { font-size: 14px; color: var(--mute-l); }
-.field input, .field textarea { font: inherit; font-size: 17px; color: var(--ink); background: transparent; border: 0; border-bottom: 1px solid rgba(11,11,12,.28); border-radius: 0; padding: 10px 0 12px; transition: border-color .2s; resize: vertical; }
+.field input, .field textarea { font: inherit; font-size: clamp(19px, 1.6vw, 24px); letter-spacing: -0.01em; color: var(--ink); background: transparent; border: 0; border-bottom: 1px solid rgba(11,11,12,.28); border-radius: 0; padding: 8px 0 10px; transition: border-color .2s; resize: vertical; }
+.field textarea { min-height: 3.4em; }
 .field input:hover, .field textarea:hover { border-color: rgba(11,11,12,.55); }
 .field input:focus, .field textarea:focus { outline: none; border-color: var(--ink); }
 .field input:focus-visible, .field textarea:focus-visible { box-shadow: 0 2px 0 0 var(--orange); }
 .field [aria-invalid="true"] { border-color: #C2410C; }
 .err { min-height: 1.2em; font-size: 13px; color: #B23A0A; }
-.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; }
 .btn { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 22px; border-radius: 999px; background: var(--orange); color: var(--ink); font-size: 15px; font-weight: 700; transition: transform .16s var(--ease), background .2s; }
 .btn:hover { background: #FF6B35; }
 .btn:active { transform: scale(0.97); }
@@ -158,9 +171,12 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .btn.ghost:hover { box-shadow: inset 0 0 0 1px var(--ink); }
 .status { min-height: 1.4em; font-size: 14px; color: var(--mute-l); }
 .contact-ph { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line-l); display: grid; gap: 6px; font-size: 14px; color: var(--mute-l); }
-.contact-fig { position: sticky; top: 96px; }
-.contact-fig img { width: 100%; height: auto; }
-.contact-fig figcaption { margin-top: 12px; font-size: 13px; color: var(--mute-l); }
+/* with the film: the page is cut around the window, and opens in the arc at the top on the way out */
+.gl .contact { background: transparent; }
+.contact::before { display: none; }
+.gl .cx-screen { aspect-ratio: 5.65 / 1; background: transparent; }
+.gl .cx-screen picture { display: none; }
+.gl .cx-hint { display: inline; }
 
 /* ---------- footer: the bookend ---------- */
 .foot { position: relative; min-height: var(--vh); overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
@@ -189,15 +205,19 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 /* ---------- phones: their own composition ---------- */
 @media (max-width: 900px) {
-  .contact-grid { grid-template-columns: 1fr; }
-  .contact-fig { position: relative; top: 0; order: -1; }
+  .contact-grid { grid-template-columns: 1fr; gap: 36px; }
+  .contact-text { display: contents; }
+  .contact-text .lead { order: -2; }
+  .form { order: -1; }
 }
 @media (max-width: 700px) {
   .bar { padding: 16px var(--pad); }
   .bar-logo svg, .menu-logo svg { height: 24px; }
   .bar-nav { gap: 20px; font-size: 14px; }
   .hero-text { bottom: 116px; }
-  .contact { padding: 104px 0 72px; }
+  .cx-b { padding: 104px 0 72px; }
+  .cx-win { margin: 32px 0 36px; }
+  .cx-screen { width: 90vw; }
   .foot-mark { top: 26%; }
   .foot-row { grid-template-columns: 1fr 1fr; gap: 24px 16px; }
   .foot-tag { grid-column: 1 / -1; }

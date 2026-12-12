@@ -79,23 +79,31 @@
 </section>
 
 <section class="contact light" id="contact" data-theme="light">
-  <div class="wrap contact-grid">
-    <div class="contact-text">
+  <!-- Contact (10 December 2026): the window of the story, the shape of the rooftop screen, with the real screen of
+       the taxi behind it; the visitor's company name lights up on it as they type (src/contact.js). .cx-a is cut
+       around the window; .cx-b is the white page with its matrix of dots. -->
+  <div class="cx-a"><div class="cx-b">
+    <div class="cx-dots" aria-hidden="true"></div>
+    <div class="wrap cx-head">
       <p class="label">Contact</p>
       <h2 class="display">Tell us about your campaign.</h2>
-      <p class="lead">Send us a few details and we will get back to you.</p>
+    </div>
+    <div class="cx-win"><div class="wrap cx-win-in"><div class="cx-screen" data-cx-screen><picture class=""><source type="image/avif" srcset="./src/img/contact-taxi-600.avif 600w, ./src/img/contact-taxi-1000.avif 1000w" sizes="(max-width:900px) 92vw, 1280px"><source type="image/webp" srcset="./src/img/contact-taxi-600.webp 600w, ./src/img/contact-taxi-1000.webp 1000w" sizes="(max-width:900px) 92vw, 1280px"><img src="./src/img/contact-taxi-1000.webp" width="1000" height="1250" alt="A taxi at night with the Move Media screen on its roof." loading="lazy" decoding="async" ></picture></div></div></div>
+    <div class="wrap contact-grid">
+      <div class="contact-text">
+        <p class="lead">Send us a few details and we will get back to you.<span class="cx-hint"> Type your company's name and see it light up on the screen.</span></p>
+        <ul class="contact-ph"><li>Email address to be added</li><li>Phone or WhatsApp number to be added</li><li>Instagram account to be added</li></ul>
+      </div>
       <form class="form" novalidate data-form>
-        <div class="field"><label for="f-name">Name</label><input id="f-name" name="name" autocomplete="name" required><p class="err" id="e-name"></p></div>
-        <div class="field"><label for="f-company">Company <span class="opt">(optional)</span></label><input id="f-company" name="company" autocomplete="organization"></div>
+        <div class="field"><label for="f-company">Company name</label><input id="f-company" name="company" autocomplete="organization" required><p class="err" id="e-company"></p></div>
+        <div class="field"><label for="f-name">Your name</label><input id="f-name" name="name" autocomplete="name" required><p class="err" id="e-name"></p></div>
         <div class="field"><label for="f-email">Email</label><input id="f-email" name="email" type="email" autocomplete="email" required><p class="err" id="e-email"></p></div>
-        <div class="field"><label for="f-msg">About your campaign</label><textarea id="f-msg" name="message" rows="4" required></textarea><p class="err" id="e-msg"></p></div>
+        <div class="field"><label for="f-msg">About your campaign <span class="opt">(optional)</span></label><textarea id="f-msg" name="message" rows="4"></textarea></div>
         <div class="actions"><button class="btn" type="submit">Open in email app <svg class="arr" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button><button class="btn ghost" type="button" data-copy>Copy message</button></div>
         <p class="status" role="status" aria-live="polite"></p>
       </form>
-      <ul class="contact-ph"><li>Email address to be added</li><li>Phone or WhatsApp number to be added</li><li>Instagram account to be added</li></ul>
     </div>
-    <figure class="contact-fig"><picture class=""><source type="image/avif" srcset="./src/img/contact-taxi-600.avif 600w, ./src/img/contact-taxi-1000.avif 1000w" sizes="(max-width:900px) 100vw, 46vw"><source type="image/webp" srcset="./src/img/contact-taxi-600.webp 600w, ./src/img/contact-taxi-1000.webp 1000w" sizes="(max-width:900px) 100vw, 46vw"><img src="./src/img/contact-taxi-1000.webp" width="1000" height="1250" alt="A taxi at night with the Move Media screen on its roof." loading="lazy" decoding="async" style="object-position:50% 40%"></picture></figure>
-  </div>
+  </div></div>
 </section>
 </main>
 

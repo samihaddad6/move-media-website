@@ -5,6 +5,7 @@
 import { Stage, PhotoShot, FilmShot, composite, loadImage, softness } from './gl.js';
 import { makeContent, loopAt } from './screen.js';
 import { filmB } from './film-b.js';
+import { startContact } from '../contact.js';
 import gsap from 'gsap';
 
 const M = (f) => new URL(`../media4/${f}`, import.meta.url).href;
@@ -45,6 +46,8 @@ const MEDIA = {
   'symbol-orange.svg': new URL('../media4/symbol-orange.svg', import.meta.url).href,
 };
 const url = (f) => MEDIA[f] || M(f);
+// Contact: each message of the screen's loop holds 6 s there (10 s in How it works, where the timer counts them)
+const LOOP_CONTACT = 6;
 // the footage: the traffic of Beirut by day, behind the figures
 const CLIPS = { b: ['traffic'] };
 const CLIP_FILE = { traffic: 'traffic-day' };
@@ -242,11 +245,22 @@ export function run(film, { story } = {}) {
   const roofTo = portrait ? [0.5, 0.42] : [0.5, 0.33];
   const ctx = { film, portrait, cityCam, roofTo, portAt, routePts, routeHead, fleetPts, seg, smooth, inout, lerp, keys, clamp };
   const director = filmB;
+  // Contact: the window onto the screen of the taxi, where the visitor's company name lights up (contact.js)
+  const contact = startContact();
+  film.contact = contact;
+  // the camera frames the screen of the taxi so that its panel fills a window given in px of the browser window
+  // (the same framing as step 1 of How it works, film-b.js)
+  const frameScreen = (win) => {
+    const roof = film.shots.roof, g = film.rgeo, [[x0], [x1]] = g.face;
+    const pw = (x1 - x0) * 0.84;
+    const ia = roof.img[0] / roof.img[1], va = innerWidth / innerHeight, fit = va > ia ? [1, ia / va] : [va / ia, 1];
+    return { z: (win.w / innerWidth) * fit[0] / pw, at: film.faceUv(0.5, 0.49), to: [(win.x + win.w / 2) / innerWidth, (win.y + win.h / 2) / innerHeight] };
+  };
 
   function direct(y, t) {
     const vh = geo.vh, { city } = film.shots;
     const R = { a: city, b: null, mix: 0, mode: 0, on: true };
-    film.forceSymbol = false; city.route = null; city.fleet = null; film.scrimL = 0; film.scrimH = 0; film.want = {};
+    film.forceSymbol = false; film.say = ''; city.route = null; city.fleet = null; film.scrimL = 0; film.scrimH = 0; film.want = {};
     film.scrim = 0.3;
     if (city.words) city.words.k = 0;
     film.knock.k = 0;
@@ -274,14 +288,25 @@ export function run(film, { story } = {}) {
     if (!film.taxiReady) { Object.assign(city.cam, cityCam, { dolly: 0.13, zoom: 1.1 }); return R; }
     const S = story ? story.S : vh, len = story ? story.def.len : 0;
     const s = (y - S0) / S;
+    // 3. Contact: the screen of the taxi through the window, which moves with the page
+    const F0 = geo.foot.top - vh, C = contact;
+    const atScreen = () => {
+      const roof = film.shots.roof, fr = frameScreen(C.win);
+      roof.screen.power = 1; roof.screen.wipe = C.wipe;
+      film.say = C.say; film.sayColour = C.colour;
+      Object.assign(roof.cam, { at: fr.at, to: fr.to, toK: 1, pivot: 0, x: 0, y: 0, dolly: 0.06, zoom: fr.z, focus: 0.44, aperture: 0, maxR: 30 });
+      return roof;
+    };
+    if (y < F0 && C && C.on) { film.scrim = 0; return { a: atScreen(), mix: 0, mode: 0 }; }
     // 2. the story: the concept's own film
     if (s < len + 0.02) return director(ctx, s, t, R);
-    // 3. Contact covers the canvas; 4. the bookend: the opening picture returns, sharp, the camera at rest
-    const F0 = geo.foot.top - vh;
     if (y < F0) return { ...R, on: false };
+    // 4. the bookend: the opening picture returns, sharp, the camera at rest; while the window of Contact is still on
+    //    screen, the screen of the taxi is drawn inside it (render(): inset)
     const f = seg(y, F0, geo.foot.top + geo.foot.h - vh);
     Object.assign(city.cam, cityCam, { dolly: 0.1 * (1 - inout(f)), zoom: 1.0 + 0.1 * (1 - inout(f)), aperture: 0 });
     film.scrim = 0.78;
+    if (C && C.on && C.win) return { ...R, inset: { shot: atScreen(), rect: C.win } };
     return R;
   }
 
@@ -321,19 +346,30 @@ export function run(film, { story } = {}) {
     if (r.on === false) return;
     stage.resize();
     if (film.taxiReady) {
-      const m = loopAt(t);
-      if (film.forceSymbol) film.content.set(2, 0); else film.content.set(m.index, m.k);
+      // in Contact the screen's loop turns a little faster, so a visitor who stops there sees it change (Sami, 11 December)
+      const m = loopAt(t, contact && contact.on ? LOOP_CONTACT : 10);
+      if (film.forceSymbol) film.content.set(2, 0); else if (film.say) film.content.say(film.say, film.sayColour); else film.content.set(m.index, m.k);
     }
     const tgt = (name, sh) => (softness(sh) > 12 ? stage.fbo(name + 'h', Math.ceil(stage.W / 2), Math.ceil(stage.H / 2)) : stage.fbo(name, stage.W, stage.H));
     const A_ = tgt('A', r.a), B_ = r.b && r.mix > 0 ? tgt('B', r.b) : null;
     r.a.render(A_, t);
     if (B_) r.b.render(B_, t);
     composite(stage, A_, B_, { mix: r.mix, mode: r.mode, fade: r.fade ?? 1, scrimB: film.scrim ?? 0.3, scrimT: 0.4, scrimH: film.scrimH || 0, scrimL: film.scrimL || 0, knock: film.knock });
+    // a second shot drawn only inside a rectangle of the page (the window of Contact while the footer comes in)
+    if (r.inset) {
+      const C_ = stage.fbo('C', stage.W, stage.H), q = r.inset.rect, gl = stage.gl, k = stage.W / innerWidth;
+      r.inset.shot.render(C_, t);
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(Math.floor(q.x * k), Math.floor((innerHeight - q.y - q.h) * k), Math.ceil(q.w * k), Math.ceil(q.h * k));
+      composite(stage, C_, null, { mix: 0, mode: 0, fade: 1, scrimB: 0, scrimT: 0.4, knock: null });
+      gl.disable(gl.SCISSOR_TEST);
+    }
   }
   if (capture) {
     window.__frame = async (y, t) => {
       window.scrollTo(0, y);
       story?.update(y, t);
+      contact?.update();
       // every clip that is wanted is set to the time of the recording, so the recording is frame-exact
       const r = direct(y, t); clipsOn(r);
       for (const v of Object.values(film.clips)) {
@@ -352,11 +388,12 @@ export function run(film, { story } = {}) {
     if (t0 === null) t0 = now;
     const t = (now - t0) / 1000, y = Math.round(scrollY);
     const busy = story ? story.update(y, t) : false;
+    const cx = contact && film.taxiReady ? contact.update() : '';
     if (busy) film.busyUntil = t + 0.1;
-    const clock = film.taxiReady ? loopAt(t) : { index: 0, k: 0 };
+    const clock = film.taxiReady ? loopAt(t, contact && contact.on ? LOOP_CONTACT : 10) : { index: 0, k: 0 };
     let vid = '';
     for (const v of Object.values(film.clips)) if (!v.paused) vid += Math.floor(v.currentTime * 30) + ',';
-    const key = `${y}|${t < Math.max(16.5, film.animUntil || 0, film.busyUntil || 0) ? Math.round(t * 60) : 'r'}|${clock.index}|${Math.round(clock.k * 8)}|${vid}|${film.ready}|${film.taxiReady}|${film.sharpened}|${film.wordsV || 0}|${story ? story.whoRow : ''}|${innerWidth}x${innerHeight}`;
+    const key = `${y}|${t < Math.max(16.5, film.animUntil || 0, film.busyUntil || 0) ? Math.round(t * 60) : 'r'}|${clock.index}|${Math.round(clock.k * 8)}|${vid}|${film.ready}|${film.taxiReady}|${film.sharpened}|${film.wordsV || 0}|${story ? story.whoRow : ''}|${cx}|${innerWidth}x${innerHeight}`;
     const dt = now - last; last = now;
     if (key === lastKey) { if (dt > 4 && dt < 200) base += (dt - base) * 0.05; return; }
     lastKey = key;

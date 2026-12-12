@@ -47,7 +47,14 @@ export function startPageReveal(story) {
   const bar = document.querySelector('[data-bar]'), cue = document.querySelector('.hero-cue');
   const cv = document.createElement('canvas'); cv.className = 'page-lit'; cv.setAttribute('aria-hidden', 'true');
   stage.append(cv);
-  const ctx = cv.getContext('2d');
+  // Contact (10 December 2026): the same reveal on the white page of Contact, on its own canvas inside it (so the
+  // window onto the film, cut out of the page, is never covered), sharing the one shape under the mouse
+  const cxPage = document.querySelector('#contact .cx-b');
+  const cxDots = cxPage?.querySelector('.cx-dots'), cxForm = cxPage?.querySelector('[data-form]');
+  const cv2 = cxPage ? document.createElement('canvas') : null;
+  if (cv2) { cv2.className = 'page-lit cx-lit'; cv2.setAttribute('aria-hidden', 'true'); cxPage.append(cv2); }
+  const ctx1 = cv.getContext('2d'), ctx2 = cv2?.getContext('2d');
+  let ctx = ctx1, mode = 'story';
   const mask = document.createElement('canvas'), mx = mask.getContext('2d');
   const brush = createBrush({ life: [0.32, 0.5], step: 7, max: 200 });   // a short trail: it closes within half a second
   const stats = frameStats('page');
@@ -56,17 +63,28 @@ export function startPageReveal(story) {
   const size = () => {
     dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); mask.width = W; mask.height = H;
+    if (cv2) { cv2.width = cv.width; cv2.height = cv.height; }
     brush.R = clamp(W * 0.06, 60, 100) * 0.82;   // a little smaller than the menu's shape: about 140 px across
     // one dot of the paper's matrix (14 px apart, centred at 7 px), drawn at the screen's pixel density
     const p = document.createElement('canvas'), s = Math.round(14 * dpr); p.width = s; p.height = s;
     const x = p.getContext('2d'); x.fillStyle = opt.dot; x.beginPath(); x.arc(7 * dpr, 7 * dpr, opt.dotR * dpr, 0, Math.PI * 2); x.fill();
-    pattern = ctx.createPattern(p, 'repeat');
-    prevBox = null; ctx.clearRect(0, 0, cv.width, cv.height);
+    pattern = ctx1.createPattern(p, 'repeat');
+    prevBox = null; ctx1.clearRect(0, 0, cv.width, cv.height); ctx2?.clearRect(0, 0, cv.width, cv.height);
   };
   size(); addEventListener('resize', () => { size(); kick(); });
 
   // where the white pages are right now: the paper fully up, and one of the four parts on screen
+  // Contact: its white page on screen (above the footer), with the mouse over it
+  const CX = '.cx-head .label, .cx-head .display, .contact-grid .lead, .contact-ph li, .field label, .err, .status';
+  let px = -1, py = -1;
+  const inContact = () => {
+    if (!cxPage) return null;
+    const r = cxPage.getBoundingClientRect();
+    if (r.bottom < 40 || r.top > H - 40) return null;
+    return px >= 0 && py >= r.top && py <= r.bottom ? r : null;
+  };
   const where = () => {
+    if (inContact()) return 'contact';
     if (!(paperNow.on > 0.999)) return null;
     const on = story.beats.filter((b) => BEATS.includes(b.name) && b.el.style.visibility === 'visible');
     return on.length ? on : null;
@@ -79,7 +97,7 @@ export function startPageReveal(story) {
     let c = cache.get(el);
     if (!c) {
       const clips = []; let p = el.parentElement;
-      while (p && p !== stage) { const o = getComputedStyle(p).overflow; if (o !== 'visible') clips.push(p); p = p.parentElement; }
+      while (p && p !== stage && p !== cxPage) { const o = getComputedStyle(p).overflow; if (o !== 'visible') clips.push(p); p = p.parentElement; }
       const words = [];
       const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
       for (let n = walk.nextNode(); n; n = walk.nextNode()) { const re = /\S+/g; let m; while ((m = re.exec(n.data))) words.push({ n, a: m.index, b: m.index + m[0].length, t: m[0] }); }
@@ -95,14 +113,14 @@ export function startPageReveal(story) {
     if (opt.text === 'ink') return `rgba(11, 11, 12, ${orange ? 1 : Math.max(a, 0.85)})`;
     return cs.color;
   };
-  const opacity = (el) => { let o = 1; for (let p = el; p && p !== stage; p = p.parentElement) o *= +getComputedStyle(p).opacity; return o; };
+  const opacity = (el) => { let o = 1; for (let p = el; p && p !== stage && p !== document.body; p = p.parentElement) o *= +getComputedStyle(p).opacity; return o; };
   const hit = (r, D) => r.right > D.x && r.left < D.x + D.w && r.bottom > D.y && r.top < D.y + D.h;
 
   // draw the words of the parts on screen that fall inside D again, in the colour of the option (a and b), or cut
   // them out of the lit dots so no dot ever falls on a letter (c)
   const words = (beats, D) => {
-    const els = [...frameEls];
-    for (const b of beats) {
+    const els = beats === 'contact' ? [...cxPage.querySelectorAll(CX)] : [...frameEls];
+    if (beats !== 'contact') for (const b of beats) {
       els.push(...b.el.querySelectorAll(TEXT[b.name]));
       if (b.name === 'step2' && timer && timer.classList.contains('on')) els.push(...timer.querySelectorAll('.how-sec, .how-unit'));
     }
@@ -115,17 +133,64 @@ export function startPageReveal(story) {
       const { clips, words: ws } = info(el);
       ctx.save();
       for (const p of clips) { const k = p.getBoundingClientRect(); ctx.beginPath(); ctx.rect(k.left, k.top, k.width, k.height); ctx.clip(); }
-      ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      // Contact (Sami, 11 December): every word under the shape turns white and bold, the small grey ones too
+      const cx = beats === 'contact' && opt.text === 'light';
+      ctx.font = `${cs.fontStyle} ${cx ? 700 : cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
       if ('letterSpacing' in ctx) ctx.letterSpacing = cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing;
       ctx.textBaseline = 'alphabetic';
-      ctx.globalAlpha = o; ctx.fillStyle = colour(cs);
+      ctx.globalAlpha = o; ctx.fillStyle = cx && !/^#FF5A1F|255, 90, 31/i.test(cs.color) ? '#F4F4F3' : colour(cs);
       const asc = ctx.measureText('Hg').fontBoundingBoxAscent;
       for (const w of ws) {
         range.setStart(w.n, w.a); range.setEnd(w.n, w.b);
         const k = range.getBoundingClientRect();
         if (!hit(k, D)) continue;
         if (opt.text === 'keep') { ctx.globalCompositeOperation = 'destination-out'; ctx.globalAlpha = 1; ctx.fillRect(k.left - 2, k.top, k.width + 4, k.height); ctx.globalCompositeOperation = 'source-over'; }
-        else ctx.fillText(w.t, k.left, k.top + asc);
+        else if (cx) {
+          // the bold word is set to the width of the regular one, so nothing moves and no word runs into the next
+          const bw = ctx.measureText(w.t).width, f = bw > 0 ? Math.min(1, k.width / bw) : 1;
+          ctx.save(); ctx.translate(k.left, k.top + asc); ctx.scale(f, 1); ctx.fillText(w.t, 0, 0); ctx.restore();
+        } else ctx.fillText(w.t, k.left, k.top + asc);
+      }
+      ctx.restore();
+    }
+  };
+
+  // Contact: what the visitor has typed, and the line under each field, drawn again in the option's colours
+  const fields = (D) => {
+    if (opt.text === 'keep') return;
+    const light = opt.text === 'light';
+    for (const el of cxForm.querySelectorAll('input, textarea')) {
+      const r = el.getBoundingClientRect();
+      if (!r.width || !hit(r, D)) continue;
+      const cs = getComputedStyle(el);
+      ctx.fillStyle = light ? 'rgba(244, 244, 243, 0.34)' : 'rgba(11, 11, 12, 0.4)';
+      ctx.fillRect(r.left, r.bottom - 1, r.width, 1);
+      if (!el.value) continue;
+      ctx.save(); ctx.beginPath(); ctx.rect(r.left, r.top, r.width, r.height); ctx.clip();
+      ctx.font = `${cs.fontStyle} ${light ? 700 : cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      if ('letterSpacing' in ctx) ctx.letterSpacing = cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing;
+      ctx.fillStyle = light ? '#F4F4F3' : '#0B0B0C'; ctx.textBaseline = 'alphabetic';
+      // bold, but at the width of the regular text, so it stays exactly over the letters typed
+      const reg = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`, bold = ctx.font;
+      const fitW = (t) => { ctx.font = reg; const a = ctx.measureText(t).width; ctx.font = bold; const b = ctx.measureText(t).width; return b > 0 ? Math.min(1, a / b) : 1; };
+      const put = (t, x, y) => { const f = fitW(t); ctx.save(); ctx.translate(x, y); ctx.scale(f, 1); ctx.fillText(t, 0, 0); ctx.restore(); };
+      const fs = parseFloat(cs.fontSize), lh = parseFloat(cs.lineHeight) || fs * 1.5, pt = parseFloat(cs.paddingTop), x0 = r.left + parseFloat(cs.paddingLeft), maxW = r.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const m = ctx.measureText('Hg'), asc = m.fontBoundingBoxAscent, desc = m.fontBoundingBoxDescent;
+      if (el.tagName === 'INPUT') {
+        // a single line, centred in the box between its paddings, as the browser sets it
+        const inner = r.height - pt - parseFloat(cs.paddingBottom);
+        put(el.value, x0 - el.scrollLeft, r.top + pt + (inner - (asc + desc)) / 2 + asc); ctx.restore(); continue;
+      }
+      // a textarea: its lines wrapped as the browser wraps them, by words
+      let y = r.top + pt + (lh - asc - desc) / 2 + asc - el.scrollTop;
+      for (const para of el.value.split('\n')) {
+        let line = '';
+        for (const w of para.split(' ')) {
+          const t = line ? line + ' ' + w : w;
+          ctx.font = reg; const tw = ctx.measureText(t).width; ctx.font = bold;
+          if (tw > maxW && line) { put(line, x0, y); y += lh; line = w; } else line = t;
+        }
+        put(line, x0, y); y += lh;
       }
       ctx.restore();
     }
@@ -158,6 +223,12 @@ export function startPageReveal(story) {
     const beats = where();
     active = !!beats;
     if (!active) brush.leave();
+    // the shape is drawn on the story's canvas or on Contact's, whichever page is under the mouse
+    const want = beats === 'contact' ? 'contact' : beats ? 'story' : mode;
+    if (want !== mode && (want === 'story' || ctx2)) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+      mode = want; ctx = mode === 'contact' ? ctx2 : ctx1; prevBox = null;
+    }
     const box = brush.path(t, dt);
     const D = unionRect(prevBox, box, W, H); prevBox = box;
     if (D) {
@@ -172,12 +243,13 @@ export function startPageReveal(story) {
         ctx.beginPath(); ctx.rect(D.x, D.y, D.w, D.h); ctx.clip();
         // 1. the surface under the paper, and the paper's matrix of dots, in step with the page
         if (opt.bg) { ctx.fillStyle = opt.bg; ctx.fillRect(D.x, D.y, D.w, D.h); }
-        const dy = dotsEl ? dotsEl.getBoundingClientRect().top : 0;
+        const dEl = beats === 'contact' ? cxDots : dotsEl;
+        const dy = dEl ? dEl.getBoundingClientRect().top : 0;
         ctx.save(); ctx.translate(0, dy); ctx.scale(1 / dpr, 1 / dpr); ctx.fillStyle = pattern;
         ctx.fillRect(D.x * dpr, (D.y - dy) * dpr, D.w * dpr, D.h * dpr); ctx.restore();
         // 2. the words, drawn again (or kept clear of the dots)
         words(beats, D);
-        if (beats.some((b) => b.name === 'step2')) drawTimer(D); else overTimer = false;
+        if (beats === 'contact') { fields(D); overTimer = false; } else if (beats.some((b) => b.name === 'step2')) drawTimer(D); else overTimer = false;
         ctx.restore();
         // 3. the shape: soft, round, exactly on the pointer
         ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -186,13 +258,19 @@ export function startPageReveal(story) {
         // 4. never over the photographs or the window onto the film; soft under the header and the scroll cue
         ctx.globalCompositeOperation = 'destination-out';
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#000';
-        for (const b of beats) for (const p of b.el.querySelectorAll(PICS)) {
+        if (beats === 'contact') {
+          // the buttons stay as they are (the orange one is the accent), and nothing falls past the white page
+          for (const p of cxForm.querySelectorAll('.btn')) { const r = p.getBoundingClientRect(); if (r.width && hit(r, D)) { ctx.beginPath(); ctx.roundRect(r.left - 1, r.top - 1, r.width + 2, r.height + 2, r.height / 2); ctx.fill(); } }
+          const pg = cxPage.getBoundingClientRect();
+          if (pg.bottom < D.y + D.h) ctx.fillRect(D.x, pg.bottom, D.w, D.y + D.h - pg.bottom);
+          if (pg.top > D.y) ctx.fillRect(D.x, D.y, D.w, pg.top - D.y);
+        } else for (const b of beats) for (const p of b.el.querySelectorAll(PICS)) {
           const r = p.getBoundingClientRect();
           if (r.width && hit(r, D) && getComputedStyle(p).visibility === 'visible') ctx.fillRect(r.left, r.top, r.width, r.height);
         }
-        if (paperNow.win) { const w = paperNow.win; ctx.fillStyle = '#000'; ctx.fillRect(w.x - 1, w.y - 1, w.w + 2, w.h + 2); }
+        if (beats !== 'contact' && paperNow.win) { const w = paperNow.win; ctx.fillStyle = '#000'; ctx.fillRect(w.x - 1, w.y - 1, w.w + 2, w.h + 2); }
         // and never over the film where the arc at the top has opened the page
-        if (paperNow.hole > 0.5) { ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(W / 2, 0, paperNow.hole + 1, 0, Math.PI * 2); ctx.fill(); }
+        if (beats !== 'contact' && paperNow.hole > 0.5) { ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(W / 2, 0, paperNow.hole + 1, 0, Math.PI * 2); ctx.fill(); }
         const hb = bar && !bar.classList.contains('hide') ? bar.getBoundingClientRect().bottom + 12 : 0;
         if (hb > D.y) { const g = ctx.createLinearGradient(0, 0, 0, hb); g.addColorStop(0, '#000'); g.addColorStop(0.7, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(D.x, 0, D.w, hb); }
         if (cue && +getComputedStyle(cue).opacity > 0.05) {
@@ -207,19 +285,25 @@ export function startPageReveal(story) {
     }
     stats.add({ iv, work: performance.now() - t0, ...brush.sample(performance.now() / 1000) });
     // keep drawing only while something moves: the pointer, the trail, the shape opening or closing, the page
-    const moving = overTimer || brush.pts.length > 0 || Math.abs(brush.r - (brush.on ? brush.R : 0)) > 0.5 || t0 - scrolledAt < 160 || story.beats.some((b) => b.k > 0 && b.k < 1);
+    const moving = overTimer || brush.pts.length > 0 || Math.abs(brush.r - (brush.on ? brush.R : 0)) > 0.5 || t0 - scrolledAt < 160 || t0 - typedAt < 60 || story.beats.some((b) => b.k > 0 && b.k < 1);
     if (moving && (box || active)) kick(); else lastT = 0;
   };
   const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
 
+  let typedAt = 0;
   addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse') return;
+    px = e.clientX; py = e.clientY;
     if (!where()) { if (brush.on || brush.busy()) { brush.leave(); kick(); } return; }
     brush.move(e, performance.now() / 1000); kick();
   }, { passive: true });
   document.addEventListener('pointerleave', () => { brush.leave(); kick(); });
   document.documentElement.addEventListener('mouseleave', () => { brush.leave(); kick(); });
   addEventListener('scroll', () => { scrolledAt = performance.now(); if (brush.on || brush.busy()) kick(); }, { passive: true });
+  // while the visitor types in the form, the shape steps aside (it returns as soon as the mouse moves), so the
+  // field, its text and its cursor stay as they are
+  cxForm?.addEventListener('keydown', () => { typedAt = performance.now(); if (brush.on) { brush.leave(); kick(); } });
+  cxForm?.addEventListener('input', () => { typedAt = performance.now(); kick(); });
   window.__mmReveal = { key, brush };
   return { key };
 }

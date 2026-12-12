@@ -17,10 +17,12 @@ changes) on the branch `v6-round2` (commit 5473ebe), and the third round (as del
 the new pointer ideas of the fourth round) on the branch `v6-round3` (commit 92c892c). The sites
 https://move-media-v4.onrender.com and https://move-media-v5.onrender.com still show versions 4 and 5. The main site
 https://move-media.onrender.com shows version 6 (round 4) since 10 December 2026, and round 4 is also saved for good on
-the branch `v6-round4`.
+the branch `v6-round4`. Since 12 December 2026 the main site also has the header that comes down at the top of the
+screen and the new Contact (the company name on the screen of the taxi); that version is saved for good on the branch
+`v6-round5`, and the main site as it was just before it (10 December) on the branch `v6-main-10dec`.
 
 To go back, you only need to write to Claude: "go back to version 4", "go back to version 5", "go back to version 6
-round 1", "go back to version 6 round 2" or "go back to version 6 round 3" (the main website itself is round 4, on `main` and `v6-round4`). Claude will then point every website that shows version 6 (move-media-v6, and the main site move-media if
+round 1", "go back to version 6 round 2", "go back to version 6 round 3" or "go back to the main site of 10 December" (the branch `v6-main-10dec`, before the new header and Contact). Claude will then point every website that shows version 6 (move-media-v6, and the main site move-media if
 version 6 has been merged into it) to the branch `v4-final`, `v5-final`, `v6-round1`, `v6-round2` or `v6-round3` in one step, wait for the new
 deploy to finish, and confirm the result to you. Going back to a round of version 6 works exactly the same way as going
 back to version 4 or 5: only the name of the branch changes.
