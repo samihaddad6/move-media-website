@@ -1,6 +1,6 @@
 # Move Media website: handout for a new chat (version 6)
 
-*Updated on 10 December 2026: round 4 approved and made the main website (section 18); the header at the top of the screen (section 19) and the new Contact (section 20) on v6 for Sami to try. Started on 9 December 2026 from the version 5 handout (state of commit 112aa93, frozen on `v5-final`). Kept up to date after every round of version 6; the version 5 handout stays in the repository as HANDOUT-website-v5.md and in the project as claude/website-v5-handout.md. Read all of this before changing anything on the website. Where this handout and the version 6 brief (`claude/website-v6-prompt.md`) disagree, the brief wins.*
+*Updated on 12 December 2026: the header at the top of the screen (section 19) and the new Contact (section 20) approved and made the main website (section 21). Before that, on 10 December, round 4 was approved and made the main website (section 18). Started on 9 December 2026 from the version 5 handout (state of commit 112aa93, frozen on `v5-final`). Kept up to date after every round of version 6; the version 5 handout stays in the repository as HANDOUT-website-v5.md and in the project as claude/website-v5-handout.md. Read all of this before changing anything on the website. Where this handout and the version 6 brief (`claude/website-v6-prompt.md`) disagree, the brief wins.*
 
 ## 1. What this is
 
@@ -20,7 +20,9 @@ Version 6 keeps the loading screen, the opening (MOVE, the flight into the O, th
 | Version 6 round 1 (frozen) | Branch `v6-round1` (commit 3a2630a, 10 December 2026): concept B as built on 9 December, before round 2. Never commit to it. |
 | Version 5 (frozen) | Branch `v5-final` (commit 112aa93, 9 December 2026). Never commit to `v5` or `v5-final` again. |
 | Version 4 (frozen) | Branch `v4-final` (commit b65925c). Never commit to `v4` or `v4-final` again. |
-| Main | Branch `main`: version 6 round 4 since 10 December 2026 (merged with Sami's written approval). |
+| Main | Branch `main`: version 6 round 4 since 10 December 2026, plus the header at the top of the screen and the new Contact since 12 December 2026 (both merged with Sami's written approval). |
+| Version 6 round 5 (frozen) | Branch `v6-round5` (commit a600dcb, 12 December 2026): the header at the top of the screen and the new Contact, as approved for the main site. Never commit to it. |
+| Main of 10 December (frozen) | Branch `v6-main-10dec` (commit c40a95e): the main site as it was from 10 to 12 December (round 4 with the usual pointer, the old Contact). Never commit to it. |
 | Version 3 and 2 (frozen) | `v3`, `v3-final` (fc7442d) and `v2-final` (61d4ac0). Never commit to them. |
 | Live version 6 | https://move-media-v6.onrender.com (Render static site `move-media-v6`, id `srv-dcciqos0916s73ftmf10`, branch v6, auto-deploy on, but it has not fired: trigger deploys yourself with `trigger_deploy`). Concept B is the home page; concept A of the concept round is only in git (commit e77b20f). |
 | Live version 5 | https://move-media-v5.onrender.com (`srv-dccgtndbedkc73e61u50`, branch v5). Leave it alone. |
@@ -32,7 +34,7 @@ Version 6 keeps the loading screen, the opening (MOVE, the flight into the O, th
 | Brand kit and sources | `/Users/samihaddad/Downloads/Move-Media-logo-kit` (master SVGs; `v4-sources/raw` holds the Pexels clips downloaded with permission on 28 November, two of which version 6 uses) |
 | Project docs | `claude/website-v6-prompt.md` (the brief), `claude/website-v6-handout.md` (this handout), and the version 5 and 4 handouts |
 
-**Going back to version 4, version 5 or version 6 round 1** must stay possible in one step. If Sami writes "go back to version 4", "go back to version 5" or "go back to version 6 round 1" (or "round 2", "round 3"), point every Render site that shows version 6 (`move-media-v6`, and `move-media` if v6 was merged) to `v4-final`, `v5-final`, `v6-round1`, `v6-round2` or `v6-round3`, deploy, wait for `live`, and confirm. The README explains the same steps for him in simple words.
+**Going back to version 4, version 5 or version 6 round 1** must stay possible in one step. If Sami writes "go back to version 4", "go back to version 5" or "go back to version 6 round 1" (or "round 2", "round 3", or "the main site of 10 December"), point every Render site that shows version 6 (`move-media-v6`, and `move-media` if v6 was merged) to `v4-final`, `v5-final`, `v6-round1`, `v6-round2`, `v6-round3` or `v6-main-10dec`, deploy, wait for `live`, and confirm. The README explains the same steps for him in simple words.
 
 ## 3. Rules Sami has set (do not break them)
 
@@ -320,4 +322,8 @@ Sami: "Tell us about your campaign page. It's the only place of the website that
 
 **Tests.** `tools/test_clicks.py`, new checks: the window exists, typed text reaches the screen fully lit, the page is cut exactly around the window, emptied it returns to the loop, the window moves with the page, the dots, the reveal on Contact (with a mouse): 53/53 at 1440 x 900, 1920 x 1080 and 1024 x 768, 51/51 at 375 x 812. Recording (`tools/v6/record_contact.py`, simulated clock): `website/contact/contact-round-2-1440x900.mp4` in the project files.
 
-**Where it is.** `v6` and https://move-media-v6.onrender.com, together with section 19; the main website is unchanged until Sami approves.
+**Where it is.** On the main website since 12 December (section 21), and on `v6`.
+
+## 21. The header and the new Contact made the main website (12 December 2026)
+
+Sami, 12 December, about the version of sections 19 and 20 on the preview: "I wanted to put it as the main website." Done: that version frozen on `v6-round5` (a600dcb); the main site as it was before frozen on `v6-main-10dec` (c40a95e); `v6` merged into `main` (main's tree was identical to `e03dce2`, the commit before section 19, so the merge carries `v6` unchanged); `move-media` (`srv-dc1pfvl9fdbs73bggfcg`) deployed from `main`, and `move-media-v6` redeployed with the same code. Going back to the main site of 10 December means pointing `move-media` to `v6-main-10dec`.
