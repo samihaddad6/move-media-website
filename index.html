@@ -18,7 +18,9 @@
 <link rel="preload" as="image" href="./src/media4/city-depth.png" media="(min-width: 701px), (orientation: landscape)">
 <link rel="preload" as="image" href="./src/media4/city-tall-1200.jpg" media="(max-width: 700px) and (orientation: portrait)">
 <link rel="preload" as="image" href="./src/media4/city-tall-depth.png" media="(max-width: 700px) and (orientation: portrait)">
-<script>document.documentElement.classList.add('js');</script>
+<script>document.documentElement.classList.add('js');
+// the introduction options of 15 December 2026 (?intro=a, b or c on the preview; the approved opening is the default)
+(function () { var i = new URLSearchParams(location.search).get('intro'); if (i === 'a' || i === 'b' || i === 'c') document.documentElement.classList.add('intro-new', 'intro-' + i); })();</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -58,7 +60,8 @@
 <main id="main" tabindex="-1">
 <section class="hero" id="top" data-theme="dark">
   <div class="hero-media"><div class="drift"><picture class=""><source media="(max-width: 700px) and (orientation: portrait)" type="image/avif" srcset="./src/img/beirut-night-tall-600.avif 600w, ./src/img/beirut-night-tall-900.avif 900w, ./src/img/beirut-night-tall-1200.avif 1200w" sizes="100vw"><source media="(max-width: 700px) and (orientation: portrait)" type="image/webp" srcset="./src/img/beirut-night-tall-600.webp 600w, ./src/img/beirut-night-tall-900.webp 900w, ./src/img/beirut-night-tall-1200.webp 1200w" sizes="100vw"><source type="image/avif" srcset="./src/img/beirut-night-1280.avif 1280w, ./src/img/beirut-night-1920.avif 1920w, ./src/img/beirut-night-2560.avif 2560w" sizes="100vw"><source type="image/webp" srcset="./src/img/beirut-night-1280.webp 1280w, ./src/img/beirut-night-1920.webp 1920w, ./src/img/beirut-night-2560.webp 2560w" sizes="100vw"><img src="./src/img/beirut-night-1920.webp" width="2560" height="1600" alt="Beirut at night, seen from the hills, with the port lit on the right." fetchpriority="high" style="object-position:100% 50%"></picture></div></div>
-  <div class="hero-text"><h1>Digital advertising<br>on the move.</h1></div>
+  <div class="hero-text"><h1>Digital advertising<br>on the move.</h1><p class="hero-sub">We place double-sided digital LED screens on the roofs of taxis.</p></div>
+  <div class="intro-paper" aria-hidden="true"><div class="intro-hole"></div><div class="intro-dots"></div><div class="intro-win" data-intro-win></div></div>
   <p class="hero-cue">Scroll down<i aria-hidden="true"></i></p>
 </section>
 

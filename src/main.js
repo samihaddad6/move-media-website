@@ -50,6 +50,7 @@ function finish() {
   settled.then((r) => {
     if (r === 'late') { filmGiveUp = true; r = null; }
     film = r;
+    if (!film) doc.classList.add('no-film');
     loader.classList.add('out');
     setTimeout(() => loader.classList.add('gone'), 850);
     // the pictures further down load in the background, two at a time in page order, but only once the
@@ -102,7 +103,8 @@ function revealHeadline() {
   h.dataset.split = '1';
   const lines = h.innerHTML.split(/<br\s*\/?>/i);
   h.innerHTML = lines.map((l, i) => `<span class="ln"><span style="transition-delay:${0.12 + i * 0.09}s">${l}</span></span>`).join(' ');
-  requestAnimationFrame(() => requestAnimationFrame(() => h.classList.add('in')));
+  // the new introduction options time the headline themselves (gl/site.js, introDirect)
+  if (!doc.classList.contains('intro-new')) requestAnimationFrame(() => requestAnimationFrame(() => h.classList.add('in')));
 }
 
 /* ---------- header: hides going down, returns going up, follows the section colour ---------- */
