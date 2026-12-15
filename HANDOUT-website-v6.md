@@ -327,3 +327,7 @@ Sami: "Tell us about your campaign page. It's the only place of the website that
 ## 21. The header and the new Contact made the main website (12 December 2026)
 
 Sami, 12 December, about the version of sections 19 and 20 on the preview: "I wanted to put it as the main website." Done: that version frozen on `v6-round5` (a600dcb); the main site as it was before frozen on `v6-main-10dec` (c40a95e); `v6` merged into `main` (main's tree was identical to `e03dce2`, the commit before section 19, so the merge carries `v6` unchanged); `move-media` (`srv-dc1pfvl9fdbs73bggfcg`) deployed from `main`, and `move-media-v6` redeployed with the same code. Going back to the main site of 10 December means pointing `move-media` to `v6-main-10dec`.
+
+## 22. The usual text cursor over the typing boxes of Contact (15 December 2026)
+
+Sami (with a screenshot of the black "Screen on" shape over the Company name box): "I wanted to go back to a normal pointer when I enter the square where there is typing." Done in `page-reveal.js`: while the mouse is over an input or the textarea of the form (6 px around each box), the shape closes as it does when leaving the page, so the usual text cursor shows; it opens again as soon as the mouse leaves the box. Labels and the other words of Contact keep the reveal. New check in `test_clicks.py` (58/58 at 1440 x 900). Phones are unchanged (the shape exists only with a mouse).

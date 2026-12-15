@@ -77,11 +77,15 @@ export function startPageReveal(story) {
   // Contact: its white page on screen (above the footer), with the mouse over it
   const CX = '.cx-head .label, .cx-head .display, .contact-grid .lead, .contact-ph li, .field label, .err, .status';
   let px = -1, py = -1;
+  const cxBoxes = cxPage ? [...cxPage.querySelectorAll('input, textarea')] : [];
   const inContact = () => {
     if (!cxPage) return null;
     const r = cxPage.getBoundingClientRect();
     if (r.bottom < 40 || r.top > H - 40) return null;
-    return px >= 0 && py >= r.top && py <= r.bottom ? r : null;
+    if (!(px >= 0 && py >= r.top && py <= r.bottom)) return null;
+    // Sami, 15 December: over a box the visitor types in, the shape steps aside and the usual text cursor is back
+    if (cxBoxes.some((b) => { const q = b.getBoundingClientRect(); return px >= q.left - 6 && px <= q.right + 6 && py >= q.top - 6 && py <= q.bottom + 6; })) return null;
+    return r;
   };
   const where = () => {
     if (inContact()) return 'contact';
