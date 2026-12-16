@@ -451,3 +451,7 @@ html:not(.gl) .fig strong { color: var(--ink); }
 @media (max-width: 700px) { html:not(.gl) .gal, html:not(.gl) .duo { grid-template-columns: 1fr; } }
 /* the photographs drift between the title and the running foot, never over the foot */
 .gl .gal { bottom: 64px; overflow: hidden; }
+
+/* the opening lab (16 December 2026, ?lab=a..e on the preview only): the loader steps aside at once, because each
+   way in starts from the loader's own black (and, for two of them, from its own mark) */
+.lab .loader.out { transform: none; opacity: 0; transition: opacity .25s ease-out; }

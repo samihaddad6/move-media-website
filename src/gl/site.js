@@ -92,6 +92,9 @@ export async function prepare(onProgress) {
     city.words = { tex: null, front: stage.texture(fr, { mip: false }), k: 0, drop: 0.3, water: portrait ? 0.506 : 0.474 };
   }
   const film = { stage, portrait, capture, hero, concept, shots: { city }, clips: {}, ready: false };
+  // the opening lab (16 December 2026): ?lab=a..e replaces MOVE and the flight into the O, nothing else (handout s.24)
+  const labQ = Q.get('lab');
+  if (['a', 'b', 'c', 'd', 'e'].includes(labQ)) { const m = await import('./lab.js'); film.lab = m.makeLab(stage, labQ, film); film.labName = labQ; document.documentElement.classList.add('lab'); }
   const rest = Promise.all([
     step(loadImage(url(portrait ? 'roof-tall-1000.jpg' : 'roof-plate-2400.jpg'))),
     step(loadImage(url(portrait ? 'roof-tall-depth.png' : 'roof-depth8.png'))),
@@ -272,7 +275,24 @@ export function run(film, { story } = {}) {
       if (heroIn === null && heroH1?.classList.contains('in')) { heroIn = t; film.animUntil = t + 9; }
       Object.assign(city.cam, cityCam, { dolly: 0.03 * auto + 0.10 * o, zoom: 1.035 + 0.012 * auto + 0.05 * o });
       film.openingDone = heroIn !== null && t - heroIn > 6.9;
-      if (film.hero === 'ad') {
+      film.labU = null;
+      if (film.hero === 'ad' && film.lab) {
+        // the lab: one of five ways in (lab.js), then the words rise out of the sea exactly as in the approved opening
+        const ti = heroIn === null ? 0 : t - heroIn, LD = film.lab.dur;
+        if (heroIn !== null) film.animUntil = Math.max(film.animUntil || 0, heroIn + LD + 4);
+        film.openingDone = heroIn !== null && ti > LD + 2.5;
+        const settle = 1 - (1 - Math.pow(1 - clamp(ti / (LD + 1.6)), 3));
+        Object.assign(city.cam, { zoom: 1.035 + 0.012 * auto + 0.05 * o + 0.09 * settle });
+        // where the sea line and the port fall on the screen (top down), for the horizon and the switch on
+        const c = city, ia = c.img[0] / c.img[1], va = innerWidth / innerHeight;
+        const fit = va > ia ? [1, ia / va] : [va / ia, 1], off = [(1 - fit[0]) * c.focal[0], (1 - fit[1]) * c.focal[1]];
+        const toScreen = (u, v) => [((u - city.cam.at[0]) * city.cam.zoom + city.cam.at[0] - off[0]) / fit[0], ((v - city.cam.at[1]) * city.cam.zoom + city.cam.at[1] - off[1]) / fit[1]];
+        film.labHorizon = toScreen(0.5, city.words.water)[1];
+        const u = film.lab.step(ti);
+        film.labU = u.mode ? Object.assign(u, { h: film.labHorizon, port: toScreen(portAt[0], portAt[1]) }) : null;
+        const dm = city.words.dropMax || 0.34, rise = inout(clamp((ti - (LD - 0.5)) / 2.4));
+        city.words.k = 1; city.words.drop = (1 - rise) * dm + dm * inout(clamp((y - vh * 0.15) / (geo.hero.h - vh * 0.15)));
+      } else if (film.hero === 'ad') {
         const ti = heroIn === null ? 0 : t - heroIn;
         const fly = inout(clamp((ti - 1.0) / 4.6));
         film.knock.k = 1 - smooth(clamp((ti - 4.3) / 0.6));
@@ -354,7 +374,7 @@ export function run(film, { story } = {}) {
     const A_ = tgt('A', r.a), B_ = r.b && r.mix > 0 ? tgt('B', r.b) : null;
     r.a.render(A_, t);
     if (B_) r.b.render(B_, t);
-    composite(stage, A_, B_, { mix: r.mix, mode: r.mode, fade: r.fade ?? 1, scrimB: film.scrim ?? 0.3, scrimT: 0.4, scrimH: film.scrimH || 0, scrimL: film.scrimL || 0, knock: film.knock });
+    composite(stage, A_, B_, { mix: r.mix, mode: r.mode, fade: r.fade ?? 1, scrimB: film.scrim ?? 0.3, scrimT: 0.4, scrimH: film.scrimH || 0, scrimL: film.scrimL || 0, knock: film.knock, lab: film.labU });
     // a second shot drawn only inside a rectangle of the page (the window of Contact while the footer comes in)
     if (r.inset) {
       const C_ = stage.fbo('C', stage.W, stage.H), q = r.inset.rect, gl = stage.gl, k = stage.W / innerWidth;

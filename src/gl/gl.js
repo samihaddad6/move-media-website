@@ -259,6 +259,8 @@ uniform float uMix, uMode, uFade, uTime, uGrain, uSharpen, uScrimB, uScrimT, uSc
 uniform vec2 uRes;
 // hero option D: a black frame with a word cut out of it, scaled about a point of the word (uKnockK = 0 when off)
 uniform sampler2D uKnock; uniform float uKnockK; uniform vec3 uKnockT;
+// the opening lab (16 December 2026, ?lab only): 1 a drawn layer over the city, 2 the city switches on, 3 LED dots
+uniform sampler2D uOver; uniform float uLabM, uLabP, uLabH, uLabCell; uniform vec2 uLabPort;
 vec3 sharp(sampler2D t, vec2 uv){
   vec2 e = 1.0 / uRes;
   vec4 c4 = texture(t, uv); vec3 c = c4.rgb;
@@ -278,6 +280,37 @@ void main(){
   float tp = smoothstep(0.80, 1.0, vUv.y);
   float lf = pow(smoothstep(0.62, 0.0, vUv.x), 1.2);
   c = srgb(lin(c) * (1.0 - uScrimB * gb) * (1.0 - uScrimT * tp) * (1.0 - uScrimL * lf));
+  if (uLabM > 0.5) {
+    vec2 sc = vec2(vUv.x, 1.0 - vUv.y);
+    if (uLabM < 1.5) { vec4 ov = texture(uOver, sc); c = mix(c, ov.rgb, ov.a); }
+    else if (uLabM < 2.5) {
+      // every light of the city off, then on, in one wave from the port, block by block; the dusk comes up behind
+      float lum = dot(c, vec3(0.299, 0.587, 0.114));
+      float below = smoothstep(uLabH - 0.01, uLabH + 0.02, sc.y);
+      float lightM = smoothstep(0.16, 0.48, lum) * below;
+      vec2 d = (sc - uLabPort) * vec2(uRes.x / uRes.y, 1.0);
+      float w = clamp(length(d) / 1.5, 0.0, 1.0) * 0.82 + hash(floor(sc * uRes / 9.0)) * 0.18;
+      float lit = smoothstep(w, w + 0.02, uLabP * 1.6 - 0.02);
+      float amb = smoothstep(0.5, 1.0, uLabP); amb = amb * amb * (3.0 - 2.0 * amb);
+      float sky = smoothstep(0.3, 1.0, uLabP); sky = sky * sky * (3.0 - 2.0 * sky);
+      float k = max(lightM * lit, mix(sky, amb, below));
+      c = srgb(lin(c) * mix(0.012, 1.0, k));
+    } else {
+      // the city as an LED screen shows it: round dots the colour of the picture under them, growing until they
+      // touch, and then the sharp picture
+      vec2 px = sc * uRes; float cell = uLabCell;
+      vec2 ctr = (floor(px / cell) + 0.5) * cell, cu = ctr / uRes;
+      vec2 cv = vec2(cu.x, 1.0 - cu.y);
+      float sgb = pow(smoothstep(0.58 + 0.3 * uScrimH, 0.0, cv.y), 1.25), stp = smoothstep(0.80, 1.0, cv.y), slf = pow(smoothstep(0.62, 0.0, cv.x), 1.2);
+      vec3 dc = srgb(lin(texture(uA, cv).rgb * uFade) * (1.0 - uScrimB * sgb) * (1.0 - uScrimT * stp) * (1.0 - uScrimL * slf));
+      float dd = clamp(length((cu - 0.5) * vec2(uRes.x / uRes.y, 1.0)) / 0.95, 0.0, 1.0);
+      float pl = clamp(uLabP * 1.5 - dd * 0.5, 0.0, 1.0);
+      float r = cell * 0.76 * (1.0 - pow(1.0 - pl, 3.0));
+      float dt = smoothstep(r + 0.9, r - 0.9, length(px - ctr));
+      float m = smoothstep(0.5, 0.74, r / cell);
+      c = mix(mix(vec3(0.043, 0.043, 0.047), dc, dt), c, m);
+    }
+  }
   if (uKnockK > 0.001) {
     vec2 sc = vec2(vUv.x, 1.0 - vUv.y);                       // frame position, top down, like the word's canvas
     vec2 q = (sc - uKnockT.xy) / uKnockT.z + uKnockT.xy;
@@ -505,13 +538,16 @@ export function softness(shot) {
   return Math.min(c.maxR || 0, (c.aperture || 0) * Math.abs((c.subject ?? 0.05) - c.focus));
 }
 
-export function composite(stage, a, b, { mix = 0, mode = 0, fade = 1, time = 0, grain = 0.0, sharpen = 0.35, scrimB = 0, scrimT = 0.35, scrimH = 0, scrimL = 0, knock = null }) {
+export function composite(stage, a, b, { mix = 0, mode = 0, fade = 1, time = 0, grain = 0.0, sharpen = 0.35, scrimB = 0, scrimT = 0.35, scrimH = 0, scrimL = 0, knock = null, lab = null }) {
   const s = stage;
   s.draw(s.P.comp, null, (u, T) => {
     T('uA', a.tex); T('uB', (b || a).tex);
     const kn = knock && knock.tex && knock.k > 0 ? knock : null;
     T('uKnock', kn ? kn.tex : a.tex); s.gl.uniform1f(u.uKnockK, kn ? kn.k : 0);
     if (kn) s.gl.uniform3f(u.uKnockT, kn.cx, kn.cy, kn.s);
+    const lm = lab && lab.mode ? lab.mode : 0;
+    T('uOver', lm === 1 ? lab.over : a.tex); s.gl.uniform1f(u.uLabM, lm);
+    if (lm) { s.gl.uniform1f(u.uLabP, lab.p || 0); s.gl.uniform1f(u.uLabH, lab.h || 0.5); s.gl.uniform1f(u.uLabCell, lab.cell || 24); s.gl.uniform2f(u.uLabPort, (lab.port || [0.7, 0.5])[0], (lab.port || [0.7, 0.5])[1]); }
     s.gl.uniform1f(u.uMix, mix); s.gl.uniform1f(u.uMode, mode); s.gl.uniform1f(u.uFade, fade);
     s.gl.uniform1f(u.uTime, time); s.gl.uniform1f(u.uGrain, grain); s.gl.uniform1f(u.uSharpen, sharpen); s.gl.uniform1f(u.uScrimB, scrimB); s.gl.uniform1f(u.uScrimT, scrimT); s.gl.uniform1f(u.uScrimH, scrimH); s.gl.uniform1f(u.uScrimL, scrimL); s.gl.uniform2f(u.uRes, s.W, s.H);
   });
