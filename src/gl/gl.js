@@ -261,6 +261,22 @@ uniform vec2 uRes;
 uniform sampler2D uKnock; uniform float uKnockK; uniform vec3 uKnockT;
 // the opening lab (16 December 2026, ?lab only): 1 a drawn layer over the city, 2 the city switches on, 3 LED dots
 uniform sampler2D uOver; uniform float uLabM, uLabP, uLabH, uLabCell; uniform vec2 uLabPort;
+// the picture under a point of the screen (top down), with the same graduated filters as the frame
+vec3 under(vec2 cu){
+  vec2 cv = vec2(cu.x, 1.0 - cu.y);
+  float sgb = pow(smoothstep(0.58 + 0.3 * uScrimH, 0.0, cv.y), 1.25), stp = smoothstep(0.80, 1.0, cv.y), slf = pow(smoothstep(0.62, 0.0, cv.x), 1.2);
+  return srgb(lin(texture(uA, cv).rgb * uFade) * (1.0 - uScrimB * sgb) * (1.0 - uScrimT * stp) * (1.0 - uScrimL * slf));
+}
+vec2 hash2(vec2 v){ return vec2(hash(v), hash(v + 19.19)); }
+// one scale opening: it grows from its middle in the colour of the picture under it, the picture comes in, and the
+// joints close (rel: 0 at the middle of the scale, 1 at its edge; L: how far this scale is, 0 to 1)
+vec3 scale(vec3 c, vec3 fl, float rel, float L, float aa, float shade){
+  float k = 0.9 * (1.0 - pow(1.0 - clamp(L / 0.6, 0.0, 1.0), 3.0));
+  float cl = clamp((L - 0.6) / 0.3, 0.0, 1.0); k += 0.4 * cl * cl * (3.0 - 2.0 * cl);
+  float inside = smoothstep(k + aa, k - aa, rel);
+  float m = smoothstep(0.4, 0.8, L);
+  return mix(vec3(0.043, 0.043, 0.047), mix(fl * shade, c, m), inside);
+}
 vec3 sharp(sampler2D t, vec2 uv){
   vec2 e = 1.0 / uRes;
   vec4 c4 = texture(t, uv); vec3 c = c4.rgb;
@@ -295,7 +311,7 @@ void main(){
       float sky = smoothstep(0.3, 1.0, uLabP); sky = sky * sky * (3.0 - 2.0 * sky);
       float k = max(lightM * lit, mix(sky, amb, below));
       c = srgb(lin(c) * mix(0.012, 1.0, k));
-    } else {
+    } else if (uLabM < 3.5) {
       // the city as an LED screen shows it: round dots the colour of the picture under them, growing until they
       // touch, and then the sharp picture
       vec2 px = sc * uRes; float cell = uLabCell;
@@ -309,6 +325,31 @@ void main(){
       float dt = smoothstep(r + 0.9, r - 0.9, length(px - ctr));
       float m = smoothstep(0.5, 0.74, r / cell);
       c = mix(mix(vec3(0.043, 0.043, 0.047), dc, dt), c, m);
+    } else if (uLabM < 4.5) {
+      // E1, hexagon scales, opening from the middle of the screen outwards
+      vec2 px = sc * uRes / uLabCell, s3 = vec2(1.0, 1.7320508);
+      vec4 hc = floor(vec4(px, px - vec2(0.5, 1.0)) / s3.xyxy) + 0.5;
+      vec4 hh = vec4(px - hc.xy * s3, px - (hc.zw + 0.5) * s3);
+      vec4 h = dot(hh.xy, hh.xy) < dot(hh.zw, hh.zw) ? vec4(hh.xy, hc.xy) : vec4(hh.zw, hc.zw + 0.5);
+      vec2 ctr = h.zw * s3 * uLabCell, cu = ctr / uRes;
+      vec2 q = abs(h.xy); float rel = max(dot(q, s3 * 0.5), q.x) / 0.5;
+      float dd = clamp(length((cu - 0.5) * vec2(uRes.x / uRes.y, 1.0)) / 0.95, 0.0, 1.0);
+      float L = clamp((uLabP + 0.04 - dd * 0.36 - hash(h.zw) * 0.08) / 0.5, 0.0, 1.0);
+      c = scale(c, under(cu), rel, L, 1.4 / uLabCell, 1.06 - 0.12 * (h.y + 0.5));
+    } else {
+      // E2, scales like a crocodile's: irregular, set by chance, opening from the sea line up into the sky and down over the city
+      vec2 px = sc * uRes / uLabCell, ip = floor(px), fp = fract(px);
+      float d1 = 9.0, d2 = 9.0; vec2 best = vec2(0.0), bo = vec2(0.0);
+      for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+        vec2 g = vec2(float(i), float(j)), o = g + 0.12 + 0.76 * hash2(ip + g) - fp;
+        float d = dot(o, o);
+        if (d < d1) { d2 = d1; d1 = d; best = ip + g; bo = o; } else if (d < d2) d2 = d;
+      }
+      d1 = sqrt(d1); d2 = sqrt(d2);
+      float rel = d1 / max(1e-4, d1 + (d2 - d1) * 0.5);
+      vec2 cu = (px + bo) * uLabCell / uRes;
+      float L = clamp((uLabP + 0.04 - clamp(abs(cu.y - uLabH) / 0.55, 0.0, 1.0) * 0.36 - hash(best) * 0.1) / 0.5, 0.0, 1.0);
+      c = scale(c, under(cu), rel, L, 0.06, 1.05 + 0.1 * bo.y);
     }
   }
   if (uKnockK > 0.001) {

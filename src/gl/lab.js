@@ -12,11 +12,21 @@ const in3 = (u) => u * u * u;
 const INK = '#0b0b0c', ORANGE = '#FF5A1F';
 
 // how long each way in takes, from the end of the loader to the city whole (the approved opening took 4.9 s)
-export const LAB_DUR = { a: 1.9, b: 1.8, c: 1.8, d: 2.2, e: 1.9 };
+export const LAB_DUR = { a: 1.9, b: 1.8, c: 1.8, d: 2.2, e: 1.9, a1: 3.3, a2: 3.4, e1: 3.3, e2: 3.4 };
 
 // the master symbol, as drawn by its own file (never retyped): its path, and its box in the 256 viewBox
 const D = (symbolSvg.match(/\sd="([^"]+)"/) || [])[1];
 const MBOX = { x0: 28, y0: 55.62, x1: 228, y1: 200.38 };
+// round 2 (Sami, 16 December): the M before it has its cuts. The cuts are the gaps between the pieces of the master
+// path and, in the right stroke, the spike its even-odd fill leaves open; read off the path, never redrawn
+const GAPS = [
+  [[61.35, 75.93], [120.71, 79.64], [125.67, 90.34], [56.36, 94.53]],
+  [[158.83, 82.02], [210.2, 85.23], [152.11, 88.74]],
+  [[45.19, 136.24], [87.28, 138.75], [85.11, 146.86], [41.67, 149.37]],
+  [[95.36, 139.23], [151.29, 142.57], [150.79, 143.06], [98.54, 146.08]],
+  [[36.29, 169.45], [78.6, 171.17], [77.93, 173.67], [34.7, 175.38]],
+];
+const PIECES = (D || '').split(/(?=M)/).map((d) => d.trim()).filter(Boolean);   // bottom left, middle left, body, cap, V
 
 export function makeLab(stage, which, film) {
   const M = new Path2D(D);
@@ -73,6 +83,96 @@ export function makeLab(stage, which, film) {
     if (go < 1) drawM(cx, H / 2, w, skew);
   };
 
+  // a seeded list of speed cuts, the same on every visit
+  const rnd = (i) => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+  const rowsOpen = (ti, st0, o0, o1, gapN = 11) => {
+    // cuts that slice the black from the middle outwards, then widen until it is gone
+    const open = inout(seg(ti, o0, o1)), gap = H / gapN;
+    for (let i = -Math.ceil(gapN / 2) - 1; i <= Math.ceil(gapN / 2); i++) {
+      const y = H / 2 + i * gap + gap * 0.5, d = Math.abs(i + 0.5), th0 = [16, 7, 11, 5, 13][(i + 60) % 5];
+      const st = st0 + d * 0.03, run = out5(seg(ti, st, st + 0.4));
+      if (run <= 0) continue;
+      const th = th0 + (gap * 1.25 - th0) * open;
+      wedge(-20, -20 + run * (W + 60), y, th, th * open);
+    }
+  };
+  const poly = (pts) => { x.beginPath(); pts.forEach((p, i) => (i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]))); x.closePath(); };
+
+  const A1 = (ti) => {
+    // the mark sits where the loader left it and grows a little, as if coming towards us; speed cuts stream past it
+    // from the right, faster and more of them, and flicker through its own cuts; it leans, shoots off to the right,
+    // and the cuts take the whole screen
+    const grow = out3(seg(ti, 0, 1.2)), go = in3(seg(ti, 1.65, 2.25));
+    const w = 56 + 104 * grow + 40 * inout(seg(ti, 1.2, 1.65));
+    const cx = W / 2 + go * (W * 0.62 + w);
+    const skew = 0.16 * out3(seg(ti, 0.4, 1.4)) + 0.26 * out3(seg(ti, 1.55, 1.9));
+    x.fillStyle = INK; x.fillRect(0, 0, W, H);
+    x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000';
+    const k = w / 256;
+    for (let i = 0; i < 46; i++) {
+      const ts = 0.18 + i * 0.034 + rnd(i) * 0.05;
+      if (ti < ts) continue;
+      const v = 900 + 4200 * clamp((ts - 0.18) / 1.6) + 600 * rnd(i + 7);     // px a second, faster as it goes
+      const len = 140 + 700 * clamp((ts - 0.18) / 1.6) + 200 * rnd(i + 3);
+      const th = 3 + 10 * rnd(i + 11) * (0.4 + 0.6 * clamp((ts - 0.18) / 1.6));
+      // the first ones run at the heights of the mark's own cuts, then they spread over the whole screen
+      const own = [-43, 6, 15, 44][i % 4] * k;
+      const spread = clamp((ts - 0.5) / 0.9);
+      // spread over the sky and the sea line, where the night is brightest, and a few over the city
+      const yr = rnd(i + 5), ys = yr < 0.78 ? H * (0.1 + 0.5 * yr / 0.78) : H * (0.62 + 0.33 * (yr - 0.78) / 0.22);
+      const y = H / 2 + own * (1 - spread) + (ys - H / 2) * spread;
+      const head = W + 30 - v * (ti - ts);
+      if (head + len < -20) continue;
+      wedge(head, head + len, y, th, 0);
+    }
+    rowsOpen(ti, 1.85, 2.35, dur);
+    x.globalCompositeOperation = 'source-over';
+    if (go < 1) drawM(cx, H / 2, w, skew);
+  };
+
+  const A2 = (ti) => {
+    // a whole M, with no cuts, comes towards us; the cuts slice through it one after another as it takes off, they run
+    // on across the screen behind it, its pieces fly off to the right one by one, and the cuts open the night
+    const w = 56 + 190 * inout(seg(ti, 0.05, 0.9));
+    const kick = out3(seg(ti, 1.0, 1.4));
+    const k = w / 256, cx0 = W / 2 + 14 * kick, cy = H / 2;
+    const toX = (u) => cx0 + (u - 128) * k, toY = (v) => cy + (v - 128) * k;
+    x.fillStyle = INK; x.fillRect(0, 0, W, H);
+    // the cuts trail behind the mark, from its left edge to the left of the screen, once they are through it
+    x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000';
+    GAPS.forEach((g, i) => {
+      const thr = seg(ti, 1.0 + i * 0.07, 1.22 + i * 0.07);
+      const trail = out5(seg(ti, 1.15 + i * 0.07, 1.6 + i * 0.07));
+      if (trail <= 0 || g.length < 4) return;
+      const yl = toY((g[0][1] + g[3][1]) / 2), th = Math.max(2, (g[3][1] - g[0][1]) * k);
+      const xr = toX(Math.min(g[0][0], g[3][0])) + 2;
+      wedge(xr - (xr + 20) * trail, xr + (toX(g[1][0]) - xr) * thr, yl, th, 0);
+    });
+    rowsOpen(ti, 1.7, 2.3, dur);
+    x.globalCompositeOperation = 'source-over';
+    // the pieces: each slides off to the right in its turn (the lowest first), leaning into the speed
+    const order = [0, 1, 4, 2, 3];
+    PIECES.forEach((d, pi) => {
+      const go = in3(seg(ti, 1.55 + order[pi] * 0.08, 2.15 + order[pi] * 0.08));
+      if (go >= 1) return;
+      const dx = go * (W * 0.7 + w), skew = 0.12 * kick + 0.3 * out3(seg(ti, 1.5 + order[pi] * 0.08, 1.9 + order[pi] * 0.08));
+      x.save(); x.translate(cx0 + dx, cy); x.transform(1, 0, -skew, 1, 0, 0); x.scale(k, k); x.translate(-128, -128);
+      x.fillStyle = ORANGE; x.fill(new Path2D(d), 'evenodd');
+      x.restore();
+    });
+    // until a cut has gone through, its gap is closed: a whole M
+    x.save(); x.translate(cx0, cy); x.transform(1, 0, -0.12 * kick, 1, 0, 0); x.scale(k, k); x.translate(-128, -128);
+    x.fillStyle = ORANGE; x.strokeStyle = ORANGE; x.lineWidth = 0.8;
+    GAPS.forEach((g, i) => {
+      const thr = seg(ti, 1.0 + i * 0.07, 1.22 + i * 0.07);
+      if (thr >= 1) return;
+      const xs = g.map((p) => p[0]), x0 = Math.min(...xs) - 1, x1 = Math.max(...xs) + 1, cut = x0 + (x1 - x0) * out3(thr);
+      x.save(); x.beginPath(); x.rect(cut, 0, 256, 256); x.clip();
+      poly(g); x.fill(); x.stroke(); x.restore();
+    });
+    x.restore();
+  };
+
   const B = (ti) => {
     // the mark rushes at the camera (scale x 600 in 1.5 s), about a point in one of its own cuts; the cut is a slit
     // onto the city from the start, and becomes the whole frame
@@ -119,7 +219,7 @@ export function makeLab(stage, which, film) {
   };
   const smoothish = (u) => u * u * (3 - 2 * u);
 
-  const draw = { a: A, b: B, c: C }[which];
+  const draw = { a: A, b: B, c: C, a1: A1, a2: A2 }[which];
   // returns what the edit needs this frame: the drawn layer over the city, or the shader's own way in (d, e)
   return {
     dur,
@@ -132,6 +232,8 @@ export function makeLab(stage, which, film) {
         return { mode: 1, over: over.tex };
       }
       if (which === 'd') return { mode: 2, p: seg(ti, 0, dur) };
+      if (which === 'e1') return { mode: 4, p: seg(ti, 0, dur), cell: Math.round(Math.max(30, Math.min(46, H / 20)) * R) };
+      if (which === 'e2') return { mode: 5, p: seg(ti, 0, dur), cell: Math.round(Math.max(40, Math.min(64, H / 15)) * R) };
       if (which === 'e') return { mode: 3, p: seg(ti, 0, dur), cell: Math.round(Math.max(18, Math.min(30, H / 34)) * R) };
       return { mode: 0 };
     },

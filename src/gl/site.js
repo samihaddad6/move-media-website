@@ -94,7 +94,7 @@ export async function prepare(onProgress) {
   const film = { stage, portrait, capture, hero, concept, shots: { city }, clips: {}, ready: false };
   // the opening lab (16 December 2026): ?lab=a..e replaces MOVE and the flight into the O, nothing else (handout s.24)
   const labQ = Q.get('lab');
-  if (['a', 'b', 'c', 'd', 'e'].includes(labQ)) { const m = await import('./lab.js'); film.lab = m.makeLab(stage, labQ, film); film.labName = labQ; document.documentElement.classList.add('lab'); }
+  if (['a', 'b', 'c', 'd', 'e', 'a1', 'a2', 'e1', 'e2'].includes(labQ)) { const m = await import('./lab.js'); film.lab = m.makeLab(stage, labQ, film); film.labName = labQ; document.documentElement.classList.add('lab'); }
   const rest = Promise.all([
     step(loadImage(url(portrait ? 'roof-tall-1000.jpg' : 'roof-plate-2400.jpg'))),
     step(loadImage(url(portrait ? 'roof-tall-depth.png' : 'roof-depth8.png'))),
