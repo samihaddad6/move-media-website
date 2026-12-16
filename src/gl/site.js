@@ -86,15 +86,12 @@ export async function prepare(onProgress) {
   ]);
   const city = new PhotoShot(stage, { color: cc, depth: cd, name: 'city', focal: portrait ? [0.5, 0.12] : [1, 0.5] });
   city.cam.maxDepth = 0.62;
-  // the introduction: the approved opening (MOVE, the flight into the O, the words out of the sea) unless the preview
-  // asks for one of the options of 15 December 2026 (?intro=a "Lights on", b "The still", c "The window")
-  const intro = ['a', 'b', 'c'].includes(Q.get('intro')) ? Q.get('intro') : 'old';
-  const hero = intro === 'old' ? 'ad' : null;
-  if (hero) {
+  const hero = 'ad';
+  {
     const fr = await loadImage(url(portrait ? 'city-tall-front.png' : 'city-front.png'));
     city.words = { tex: null, front: stage.texture(fr, { mip: false }), k: 0, drop: 0.3, water: portrait ? 0.506 : 0.474 };
   }
-  const film = { stage, portrait, capture, hero, intro, concept, shots: { city }, clips: {}, ready: false };
+  const film = { stage, portrait, capture, hero, concept, shots: { city }, clips: {}, ready: false };
   const rest = Promise.all([
     step(loadImage(url(portrait ? 'roof-tall-1000.jpg' : 'roof-plate-2400.jpg'))),
     step(loadImage(url(portrait ? 'roof-tall-depth.png' : 'roof-depth8.png'))),
@@ -138,8 +135,7 @@ export async function prepare(onProgress) {
     }
   });
   film.rest = rest;
-  // "Lights on" and "The window" open on the screen of the taxi: the loader waits for it
-  if (capture || intro === 'a' || intro === 'c') await rest;
+  if (capture) await rest;
   return film;
 }
 
@@ -261,112 +257,16 @@ export function run(film, { story } = {}) {
     return { z: (win.w / innerWidth) * fit[0] / pw, at: film.faceUv(0.5, 0.49), to: [(win.x + win.w / 2) / innerWidth, (win.y + win.h / 2) / innerHeight] };
   };
 
-  // ---------- the introduction options (15 December 2026, prompt claude/website-v6-intro-prompt.md) ----------
-  // Every option shows the whole headline, never cut, with one plain sentence under it; any scroll skips straight to
-  // the end of the opening move; the camera moves like a real camera and nothing else moves.
-  const INTRO = film.intro;
-  const heroText = $('.hero-text'), introPaper = $('.intro-paper'), introWin = $('[data-intro-win]'), introHole = $('.intro-hole'), introDots = $('.intro-dots');
-  const bar = $('[data-bar]'), cue = $('.hero-cue');
-  const END = { a: 4.4, b: 1.6, c: 1.2 }[INTRO] || 0;
-  const TEXT_AT = { a: 1.5, b: 0.35, c: 0.25 }[INTRO] || 0;
-  let introT0 = null, textIn = false, lastText = '', lastClip = '';
-  // A: the screen of the taxi, close, a little above the middle of the window of the browser
-  const centreWin = () => {
-    const W = innerWidth, H = innerHeight, phone = W / H < 0.8;
-    const w = phone ? W * 0.92 : Math.min(W * 0.74, 1120), h = w / 5.65;
-    return { x: (W - w) / 2, y: H * (phone ? 0.5 : 0.42) - h / 2, w, h };
-  };
-  // A and C end on the whole photograph of the roof (the screen in the lower part of the frame, the city lights
-  // above it); any tighter framing with the screen higher would show past the bottom edge of the photograph
-  const roofEnd = () => ({ z: 1.02, at: [0.5, 0.5], to: [0.5, 0.5] });
-  const shotOf = (shot, cam) => { Object.assign(shot.cam, { pivot: 0, x: 0, y: 0, toK: 1, dolly: 0.06, focus: 0.44, aperture: 0, maxR: 30 }, cam); return shot; };
-  function introDirect(y, t, R) {
-    const vh = geo.vh, { city } = film.shots, roof = film.shots.roof;
-    if (introT0 === null) introT0 = t;
-    // any scroll before the move has finished takes it straight to its end
-    if (y > 4 && t - introT0 < END) introT0 = t - END;
-    const ti = t - introT0, o = y / vh;
-    film.animUntil = Math.max(film.animUntil || 0, introT0 + END + 1.5);
-    if (!textIn && ti >= TEXT_AT) { textIn = true; $('.hero h1')?.classList.add('in'); }
-    // the headline leaves with the first screen of scroll: it lifts a little and fades
-    const tk = INTRO === 'c' ? seg(o, 0.01, 0.14) : seg(o, 0.08, 0.5), tStyle = `${(-o * vh * 0.18).toFixed(1)}|${(1 - smooth(tk)).toFixed(3)}`;
-    if (tStyle !== lastText && heroText) {
-      lastText = tStyle;
-      heroText.style.transform = `translate3d(0, ${(-o * vh * 0.18).toFixed(1)}px, 0)`;
-      heroText.style.opacity = (1 - smooth(tk)).toFixed(3);
-      heroText.style.visibility = tk >= 1 ? 'hidden' : 'visible';
-    }
-    // from the taxi to the city, before the white page rises over it (story-b.js, from 0.9 screens before the story)
-    const toCity = smooth(seg(o, 0.2, 0.62));
-    const cityCam0 = () => Object.assign(city.cam, cityCam, { dolly: 0.13 * toCity, zoom: lerp(1.04, 1.1, toCity) });
-    film.scrim = 0.3;
-    if (INTRO === 'a') {
-      if (!roof) { cityCam0(); return R; }
-      // the screen in the dark: it turns on row by row with the logo, then the camera pulls back to the roof
-      const win = centreWin(), fr = frameScreen(win);
-      film.forceIndex = 0;
-      roof.screen.power = 1;
-      roof.screen.wipe = ti < 0.45 ? 0 : ti < 1.45 ? seg(ti, 0.45, 1.45) : 2;
-      const pb = inout(seg(ti, 1.9, 4.4)), E = roofEnd();
-      const z = Math.exp(lerp(Math.log(fr.z), Math.log(E.z), pb)) * (1 + 0.035 * smooth(seg(o, 0, 0.6)));
-      shotOf(roof, { at: [lerp(fr.at[0], E.at[0], pb), lerp(fr.at[1], E.at[1], pb)], to: [lerp(fr.to[0], E.to[0], pb), lerp(fr.to[1], E.to[1], pb)], zoom: z });
-      // out of black in half a second; the dark face of the screen, then its light
-      const fade = smooth(seg(ti, 0, 0.5));
-      film.scrim = (portrait ? 0.92 : 0.5) * smooth(seg(ti, 2.2, 3.2));   // on a phone the tall photograph ends soon below the roof
-      if (toCity <= 0) return { a: roof, mix: 0, mode: 0, fade };
-      cityCam0();
-      return { a: roof, b: city, mix: toCity, mode: 0, fade };
-    }
-    if (INTRO === 'b') {
-      // the city at once: a short focus pull and a gentle settle of the lens, nothing else
-      const k = seg(ti, 0, 1.6), e = 1 - Math.pow(1 - k, 3);
-      Object.assign(city.cam, cityCam, { dolly: 0.13 * toCity, zoom: lerp(1.07, 1.035, e) + (1.1 - 1.035) * toCity, aperture: lerp(26, 0, e), maxR: 30, focus: 0.05 });
-      film.scrim = 0.36;
-      return R;
-    }
-    // C: the white page with the window; the window grows to the whole frame as the camera pulls back to the roof
-    const W = innerWidth, H = innerHeight;
-    const q = introWin.getBoundingClientRect();
-    const g = inout(seg(o, 0.04, 0.5));
-    const x = lerp(q.left, 0, g), yy = lerp(q.top, 0, g), w = lerp(q.width, W, g), h = lerp(q.height, H, g), rr = 4 * (1 - g);
-    // the white page is the shadow of the hole; the faint dots are cut around the hole
-    const clip = g >= 0.999 ? 'hidden' : `${x.toFixed(1)}|${yy.toFixed(1)}|${w.toFixed(1)}|${h.toFixed(1)}`;
-    if (clip !== lastClip && introPaper) {
-      lastClip = clip;
-      if (clip === 'hidden') introPaper.style.visibility = 'hidden';
-      else {
-        introPaper.style.visibility = 'visible';
-        Object.assign(introHole.style, { transform: `translate3d(${x.toFixed(1)}px, ${yy.toFixed(1)}px, 0)`, width: `${w.toFixed(1)}px`, height: `${h.toFixed(1)}px`, borderRadius: `${rr.toFixed(1)}px` });
-        introDots.style.clipPath = `path(evenodd, "M0 0H${W}V${H + 14}H0Z M${x.toFixed(1)} ${yy.toFixed(1)}h${w.toFixed(1)}v${h.toFixed(1)}h${(-w).toFixed(1)}Z")`;
-      }
-    }
-    // the header and the cue are dark while the white page is under them
-    if (o < 0.6) { bar?.classList.toggle('is-light', g < 0.35); cue?.classList.toggle('on-light', g < 0.8); }
-    if (!roof) { cityCam0(); return R; }
-    const fr = frameScreen({ x: q.left, y: q.top, w: q.width, h: q.height });
-    film.forceIndex = ti < 2.2 ? 0 : null;
-    roof.screen.power = 1;
-    roof.screen.wipe = ti < 0.2 ? 0 : ti < 1.1 ? seg(ti, 0.2, 1.1) : 2;
-    const pb = inout(seg(o, 0.04, 0.5)), E = roofEnd();
-    shotOf(roof, { at: [lerp(fr.at[0], E.at[0], pb), lerp(fr.at[1], E.at[1], pb)], to: [lerp(fr.to[0], E.to[0], pb), lerp(fr.to[1], E.to[1], pb)], zoom: Math.exp(lerp(Math.log(fr.z), Math.log(E.z), pb)) });
-    film.scrim = 0.4 * pb;
-    const tc = smooth(seg(o, 0.45, 0.75));
-    if (tc <= 0) return { a: roof, mix: 0, mode: 0 };
-    Object.assign(city.cam, cityCam, { dolly: 0.13 * tc, zoom: 1.1 });
-    return { a: roof, b: city, mix: tc, mode: 0 };
-  }
-
   function direct(y, t) {
     const vh = geo.vh, { city } = film.shots;
     const R = { a: city, b: null, mix: 0, mode: 0, on: true };
-    film.forceSymbol = false; film.forceIndex = null; film.say = ''; city.route = null; city.fleet = null; film.scrimL = 0; film.scrimH = 0; film.want = {};
+    film.forceSymbol = false; film.say = ''; city.route = null; city.fleet = null; film.scrimL = 0; film.scrimH = 0; film.want = {};
     film.scrim = 0.3;
     if (city.words) city.words.k = 0;
     film.knock.k = 0;
     const S0 = geo.story ? geo.story.top : Infinity;
     // 1. the opening, exactly as approved on 7 December: MOVE holds, the camera flies into the ring of the O, the
     //    black frame lets go, and the words rise out of the sea; then they sink back into it with the scroll
-    if (y < S0 && film.intro !== 'old') return introDirect(y, t, R);
     if (y < S0) {
       const o = clamp(y / geo.hero.h), auto = inout(clamp(t / 16));
       if (heroIn === null && heroH1?.classList.contains('in')) { heroIn = t; film.animUntil = t + 9; }
@@ -448,7 +348,7 @@ export function run(film, { story } = {}) {
     if (film.taxiReady) {
       // in Contact the screen's loop turns a little faster, so a visitor who stops there sees it change (Sami, 11 December)
       const m = loopAt(t, contact && contact.on ? LOOP_CONTACT : 10);
-      if (film.forceSymbol) film.content.set(2, 0); else if (film.forceIndex != null) film.content.set(film.forceIndex, 0); else if (film.say) film.content.say(film.say, film.sayColour); else film.content.set(m.index, m.k);
+      if (film.forceSymbol) film.content.set(2, 0); else if (film.say) film.content.say(film.say, film.sayColour); else film.content.set(m.index, m.k);
     }
     const tgt = (name, sh) => (softness(sh) > 12 ? stage.fbo(name + 'h', Math.ceil(stage.W / 2), Math.ceil(stage.H / 2)) : stage.fbo(name, stage.W, stage.H));
     const A_ = tgt('A', r.a), B_ = r.b && r.mix > 0 ? tgt('B', r.b) : null;

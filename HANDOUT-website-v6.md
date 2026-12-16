@@ -334,6 +334,8 @@ Sami (with a screenshot of the black "Screen on" shape over the Company name box
 
 ## 23. Three new openings to choose from, on the preview only (15 December 2026)
 
+**Rejected by Sami on 16 December 2026 ("really, really bad, forget them"). The code was taken out again (git revert of 68aa478); this section stays as history. See section 24.**
+
 Sami: the MOVE word and the zoom into the O onto the Beirut skyline is "not very nice, not very professional". The prompt is `knowledge/claude/website-v6-intro-prompt.md`; he said "run". Three options were built behind an address switch on the preview. Without the switch the approved opening plays exactly as before, so nothing changes for a visitor until Sami chooses.
 
 - `?intro=a` **Lights on.** Black for a moment, then the roof screen is close and dark, its rows light up with the Move Media logo (about 1 s), and the camera pulls back to the whole taxi roof at night over the city lights. The headline and its sentence come in at 1.5 s, top left. Scrolling goes on to the Beirut film as before.
